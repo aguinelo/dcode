@@ -17,7 +17,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T09 | TUI mínima | client-tui | T02 | todo |
 | T10 | Medição de uso | (nova) | T07, T09 | todo |
 | T11 | Aceite da v0 | — | T07 a T10 | todo |
-| T12 | Sandbox e política, portadas da v1 | sandbox-policy | T11 | todo |
+| T12 | Sandbox e política | sandbox-policy | T11 | todo |
 
 ## Critérios de aceite
 
@@ -78,6 +78,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - A partir daqui, o desenvolvimento do dcode passa a usar o próprio dcode.
 
 ### T12 — Sandbox
-- Portar o pacote de sandbox e política da v1 (exceção à regra de não copiar).
+- Reescrever sandbox e política a partir da spec, sem copiar código da v1.
+- Testes de fuga: escrita fora da área permitida e acesso à rede são barrados de verdade, em cada sistema.
 - Seatbelt no macOS, bubblewrap e Landlock no Linux; sandbox e aprovação como eixos separados.
 - Só depois desta tarefa o dcode roda em outros projetos.

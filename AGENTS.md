@@ -32,9 +32,8 @@ These are the instructions for **any** agent working in this repository.
 - Every failure fails explicitly, with a visible message. Never silent.
 - Keep files under 500 lines. No cgo. Standard library first.
 - Never commit secrets or `.env` files. No `Co-Authored-By` trailer.
-- Do not port v1 code wholesale. Rewrite from the spec; v1 is a reference for
-  how a rule was solved, not a source to copy from. The exception is a package
-  the backlog task explicitly says to port.
+- Do not port v1 code. Rewrite from the spec; v1 is a reference for how a rule
+  was solved, not a source to copy from. No exceptions.
 
 ## Task flow
 

@@ -26,8 +26,8 @@ dcode.
 
 ## Logo depois da v0
 
-- **sandbox-policy**, portada da v1. Só depois dela o dcode roda em outros
-  projetos.
+- **sandbox-policy**, reescrita a partir da spec. Só depois dela o dcode roda em
+  outros projetos.
 
 ## Fora até uma falha contada pedir
 

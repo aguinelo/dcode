@@ -5,6 +5,7 @@ A from-scratch rewrite of dcode (v1 is at https://github.com/aguinelo/dcode): sa
 **Status:** planning. No code yet.
 
 - Plan: [`docs/pm/PLAN.pt-BR.md`](docs/pm/PLAN.pt-BR.md)
+- Roadmap: [`docs/pm/ROADMAP.pt-BR.md`](docs/pm/ROADMAP.pt-BR.md)
 - Backlog: [`docs/pm/BACKLOG.pt-BR.md`](docs/pm/BACKLOG.pt-BR.md)
 - Agent instructions: [`AGENTS.md`](AGENTS.md)
 - Specs: [`docs/specs/architecture/`](docs/specs/architecture/)
