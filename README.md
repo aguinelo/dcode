@@ -1,0 +1,10 @@
+# dcode-core
+
+A from-scratch rewrite of [dcode](https://github.com/aguinelo/dcode): same specs, minimal code, grown by daily use and measured from day one.
+
+**Status:** planning. No code yet.
+
+- Plan: [`docs/pm/PLAN.pt-BR.md`](docs/pm/PLAN.pt-BR.md)
+- Backlog: [`docs/pm/BACKLOG.pt-BR.md`](docs/pm/BACKLOG.pt-BR.md)
+- Agent instructions: [`AGENTS.md`](AGENTS.md)
+- Specs: [`docs/specs/architecture/`](docs/specs/architecture/)
