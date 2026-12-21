@@ -5,7 +5,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 
 | ID | Tarefa | Família | Depende de | Estado |
 |---|---|---|---|---|
-| T00 | Esqueleto do repositório | — | — | todo |
+| T00 | Esqueleto do repositório | — | — | review |
 | T01 | Vocabulário de eventos e log append-only | client-server-protocol | T00 | todo |
 | T02 | Daemon: sessão, turno e SSE no socket unix | client-server-protocol | T01 | todo |
 | T03 | Provedor: um transporte, uma família | provider-adapter | T00, D1 | blocked |

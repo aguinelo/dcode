@@ -1,0 +1,24 @@
+.PHONY: build test vet fmt check
+
+GO     ?= go
+COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+DIRTY  := $(shell git diff --quiet HEAD 2>/dev/null || echo .dirty)
+
+# A local build says it is local, so it is never mistaken for a release.
+VERSION ?= 0.0.0-dev+$(COMMIT)$(DIRTY)
+
+build:
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "-X github.com/aguinelo/dcode/internal/version.Version=$(VERSION)" -o bin/dcode ./cmd/dcode
+
+test:
+	$(GO) test -race ./...
+
+vet:
+	$(GO) vet ./...
+
+# Reports unformatted files and fails; it never rewrites them.
+fmt:
+	@out=$$(gofmt -l cmd internal) || exit 1; \
+	if [ -n "$$out" ]; then echo "gofmt: unformatted files:"; echo "$$out"; exit 1; fi
+
+check: fmt vet test build

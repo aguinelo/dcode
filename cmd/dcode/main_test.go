@@ -1,0 +1,45 @@
+package main
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"github.com/aguinelo/dcode/internal/version"
+)
+
+func TestRun(t *testing.T) {
+	want := "dcode " + version.Version + "\n"
+
+	tests := []struct {
+		name       string
+		args       []string
+		wantCode   int
+		wantStdout string
+		wantStderr string
+	}{
+		{name: "no arguments prints the version", args: nil, wantStdout: want},
+		{name: "version flag prints the version", args: []string{"--version"}, wantStdout: want},
+		{name: "unknown argument fails and names it", args: []string{"bogus"}, wantCode: 2, wantStderr: `"bogus"`},
+		{name: "extra argument fails and names it", args: []string{"--version", "extra"}, wantCode: 2, wantStderr: `"extra"`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+
+			if code := run(tt.args, &stdout, &stderr); code != tt.wantCode {
+				t.Errorf("exit code = %d, want %d", code, tt.wantCode)
+			}
+			if got := stdout.String(); got != tt.wantStdout {
+				t.Errorf("stdout = %q, want %q", got, tt.wantStdout)
+			}
+			if tt.wantStderr == "" && stderr.Len() != 0 {
+				t.Errorf("stderr = %q, want empty", stderr.String())
+			}
+			if !strings.Contains(stderr.String(), tt.wantStderr) {
+				t.Errorf("stderr = %q, want it to contain %q", stderr.String(), tt.wantStderr)
+			}
+		})
+	}
+}

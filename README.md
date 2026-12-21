@@ -2,7 +2,7 @@
 
 A from-scratch rewrite of dcode (v1 is at https://github.com/aguinelo/dcode): same specs, minimal code, grown by daily use and measured from day one.
 
-**Status:** planning. No code yet.
+**Status:** phase 0. The repository builds and checks itself; there is no agent yet.
 
 - Plan: [`docs/pm/PLAN.pt-BR.md`](docs/pm/PLAN.pt-BR.md)
 - Roadmap: [`docs/pm/ROADMAP.pt-BR.md`](docs/pm/ROADMAP.pt-BR.md)
