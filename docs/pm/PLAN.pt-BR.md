@@ -24,6 +24,21 @@ dcode.
 | 8 | client-tui | Entrada, streaming, linhas de ferramenta, retomar sessão |
 | 9 | (nova) medição de uso | Tokens e custo por turno, veredito, nota de atrito |
 
+## Stack
+
+Decidida por Aguinelo em 21/12/2026.
+
+| Parte | Escolha |
+|---|---|
+| Linguagem | Go 1.27.5, fixado no `go.mod`; sem cgo, biblioteca padrão primeiro |
+| TUI | Bubble Tea v2 (`charm.land/bubbletea/v2`), v2.4.1 em 21/12/2026. Entra no `go.mod` com a T09 |
+| Estilo e componentes da TUI | Lip Gloss v2 e Bubbles v2, quando a tela pedir |
+| Daemon e cliente | HTTP/1.1, JSON e SSE em socket unix |
+| Sessão em disco | Um JSONL por sessão, ID em ULID |
+| Configuração | TOML |
+
+Versão nova entra quando for estável: nada de `rc` ou `beta`.
+
 ## Logo depois da v0
 
 - **sandbox-policy**, reescrita a partir da spec. Só depois dela o dcode roda em

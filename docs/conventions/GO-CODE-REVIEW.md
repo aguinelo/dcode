@@ -16,7 +16,7 @@ Reusable, high-hit-rate checks. Not exhaustive; apply what fits the diff.
   **blocker**.
 - **Ignored `ctx`:** receiving `ctx` and never checking `ctx.Done()` nor passing it down
   is worse than not receiving it — it gives a false guarantee.
-- **Loop variable capture:** fixed in Go 1.22 and the `go` directive is 1.25, so this
+- **Loop variable capture:** fixed in Go 1.22 and the `go` directive is 1.27, so this
   never applies here. Kept as a note because contributors arriving from older codebases
   still flag it — and flagging a non-issue costs review time.
 - **Unbuffered channel on a write path:** the producer blocks if the consumer is gone. In

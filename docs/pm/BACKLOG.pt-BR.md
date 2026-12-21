@@ -6,7 +6,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | ID | Tarefa | Família | Depende de | Estado |
 |---|---|---|---|---|
 | T00 | Esqueleto do repositório | — | — | done |
-| T01 | Vocabulário de eventos e log append-only | client-server-protocol | T00 | review |
+| T01 | Vocabulário de eventos e log append-only | client-server-protocol | T00 | done |
 | T02 | Daemon: sessão, turno e SSE no socket unix | client-server-protocol | T01 | todo |
 | T03 | Provedor: um transporte, uma família | provider-adapter | T00, D1 | blocked |
 | T04 | Ferramentas: read, write, edit, bash | tool-suite | T00 | todo |
@@ -22,7 +22,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 ## Critérios de aceite
 
 ### T00 — Esqueleto do repositório
-- `go.mod` com módulo `github.com/aguinelo/dcode` e a mesma versão de Go da v1.
+- `go.mod` com módulo `github.com/aguinelo/dcode` e o Go estável mais novo, fixado.
 - `Makefile` com `build`, `test` (com `-race`) e `check` (vet, testes, formatação).
 - `cmd/dcode` compila e imprime a versão. Layout `internal/` como na v1.
 

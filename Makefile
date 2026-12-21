@@ -20,9 +20,10 @@ cover: test
 vet:
 	$(GO) vet ./...
 
-# Reports unformatted files and fails; it never rewrites them.
+# Reports unformatted files and fails; it never rewrites them. It uses the gofmt
+# of the pinned toolchain, not the one in PATH.
 fmt:
-	@out=$$(gofmt -l cmd internal) || exit 1; \
+	@out=$$("$$($(GO) env GOROOT)/bin/gofmt" -l cmd internal) || exit 1; \
 	if [ -n "$$out" ]; then echo "gofmt: unformatted files:"; echo "$$out"; exit 1; fi
 
 check: fmt vet cover build
