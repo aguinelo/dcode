@@ -4,7 +4,7 @@ Cada fase é um loop: repete o mesmo ciclo até os critérios de saída ficarem
 verdes. O [plano](PLAN.pt-BR.md) diz o porquê, o [backlog](BACKLOG.pt-BR.md)
 detalha as tarefas, e este arquivo diz a ordem e quando cada fase acaba.
 
-**Fase atual:** 0, em andamento.
+**Fase atual:** 1. A fase 0 foi aceita em 21/12/2026.
 
 ## Como um loop funciona
 
