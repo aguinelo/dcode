@@ -1,0 +1,24 @@
+
+
+
+
+
+  ❯ conserta o teste
+
+  ✗ Rodar     go test ./...                                                                  0,0 s
+              FAIL store_test.go:12
+              exit status 1
+
+    O teste falhou.
+    ▸ 2 ações em 0,0 s
+
+  ❯ agora conserta
+
+  ⠋ Editar    internal/session/store.go
+
+  ❯ roda com -race                                                      na fila, Esc traz de volta
+  ⠋ Editando internal/session/store.go                                       0,0 s   ^C interrompe
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────╮
+  │ ❯ escreva, a mensagem espera a vez                                                           │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+    Tab ações   ^R conversas   ? teclas   ^D sair                                       test-model

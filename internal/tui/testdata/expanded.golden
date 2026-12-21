@@ -1,0 +1,24 @@
+
+
+
+
+
+  ❯ conserta o teste
+
+    Vou ler o arquivo.
+
+  ✓ Ler       internal/session/store.go                                                   3 linhas
+              um
+              dois
+              três
+  ✗ Rodar     go test ./...                                                                  0,0 s
+              FAIL store_test.go:12
+              exit status 1
+
+    O teste falhou.
+
+
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────╮
+  │ ❯ peça uma mudança                                                                           │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+    Tab ações   ^R conversas   ? teclas   ^D sair                                       test-model

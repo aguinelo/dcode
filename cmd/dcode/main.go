@@ -17,7 +17,14 @@ import (
 	"github.com/aguinelo/dcode/internal/version"
 )
 
-const usage = "usage: dcode [--version]\n       dcode serve --scripted [--socket path]\n"
+const usage = `usage: dcode [--scripted] [-c | -r]   open the screen in this directory
+       dcode serve --scripted [--socket path]
+       dcode --version
+
+  -c, --continue   go on with the latest conversation
+  -r, --resume     choose a conversation to go on with
+  --scripted       answer from a fixed script instead of a model
+`
 
 // scriptDelay is slow enough for a person to see the text arrive.
 const scriptDelay = 60 * time.Millisecond
@@ -31,19 +38,20 @@ func main() {
 
 // run executes the command line and returns the process exit code.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == "serve" {
-		return serve(ctx, args[1:], stdout, stderr)
-	}
-	if len(args) > 0 && args[0] == "--version" {
-		args = args[1:]
-	}
 	if len(args) > 0 {
-		fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", args[0], usage)
-		return 2
+		switch args[0] {
+		case "serve":
+			return serve(ctx, args[1:], stdout, stderr)
+		case "--version":
+			if len(args) > 1 {
+				fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", args[1], usage)
+				return 2
+			}
+			fmt.Fprintf(stdout, "dcode %s\n", version.Version)
+			return 0
+		}
 	}
-
-	fmt.Fprintf(stdout, "dcode %s\n", version.Version)
-	return 0
+	return screen(ctx, args, stderr)
 }
 
 // serve runs the daemon until ctx ends.

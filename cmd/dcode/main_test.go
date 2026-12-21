@@ -18,7 +18,9 @@ func TestRun(t *testing.T) {
 		wantStdout string
 		wantStderr string
 	}{
-		{name: "no arguments prints the version", args: nil, wantStdout: want},
+		{name: "the screen without a terminal", args: []string{"--scripted"}, wantCode: 1, wantStderr: "needs a terminal"},
+		{name: "two ways to start", args: []string{"-c", "--resume"}, wantCode: 2, wantStderr: "not both"},
+		{name: "unknown flag", args: []string{"--bogus"}, wantCode: 2, wantStderr: "bogus"},
 		{name: "version flag prints the version", args: []string{"--version"}, wantStdout: want},
 		{name: "unknown argument fails and names it", args: []string{"bogus"}, wantCode: 2, wantStderr: `"bogus"`},
 		{name: "serve without a model says so", args: []string{"serve"}, wantCode: 2, wantStderr: "--scripted"},

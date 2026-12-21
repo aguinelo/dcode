@@ -1,0 +1,24 @@
+
+
+
+
+
+
+
+    Enter                       Envia a mensagem
+    Shift+Enter  Alt+Enter  ^J  Quebra a linha sem enviar
+    ^C                          Interrompe o turno. Sem turno, limpa a linha; de novo, sai
+    Esc                         Traz a fila de volta para a linha
+    Tab                         Abre e fecha as ações
+    ^R                          Escolhe outra conversa. Escreva para filtrar
+    PgUp  PgDn  ↑  ↓            Rolam a conversa
+    Home  End                   Começo e fim da conversa
+    ^D                          Sai. A conversa fica gravada
+
+    Qualquer tecla volta para a conversa
+
+
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────╮
+  │ ❯ peça uma mudança                                                                           │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+    Tab ações   ^R conversas   ? teclas   ^D sair                                       test-model

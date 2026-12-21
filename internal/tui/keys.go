@@ -1,0 +1,183 @@
+package tui
+
+import (
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/aguinelo/dcode/internal/protocol"
+)
+
+func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
+	warned := m.quitting
+	m.quitting, m.problem = false, ""
+	key := msg.String()
+	if key == "ctrl+d" {
+		return tea.Quit
+	}
+	if m.help {
+		m.help = false
+		return nil
+	}
+	if m.choosing {
+		return m.pressedChoosing(key, msg)
+	}
+
+	empty := m.input.Value() == ""
+	switch key {
+	case "enter":
+		return m.enter()
+	case "ctrl+c":
+		return m.stop(empty, warned)
+	case "ctrl+r":
+		if len(m.list) > 0 {
+			m.choose()
+		} else {
+			m.wantList = true
+		}
+		return m.loadList(false)
+	case "esc":
+		m.queueToLine()
+	case "tab":
+		m.expanded = !m.expanded
+	case "pgup":
+		m.scroll(-max(1, m.flowHeight()-2))
+	case "pgdown":
+		m.scroll(max(1, m.flowHeight()-2))
+	case "home":
+		m.pinned, m.top = true, 0
+	case "end":
+		m.pinned = false
+	default:
+		switch {
+		case empty && key == "?":
+			m.help = true
+		case empty && key == "up":
+			m.scroll(-1)
+		case empty && key == "down":
+			m.scroll(1)
+		default:
+			return m.edit(msg)
+		}
+	}
+	return nil
+}
+
+func (m *model) edit(msg tea.Msg) tea.Cmd {
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	return cmd
+}
+
+func (m *model) enter() tea.Cmd {
+	text := strings.TrimSpace(m.input.Value())
+	if text == "" {
+		return nil
+	}
+	m.input.Reset()
+	m.queue = append(m.queue, text)
+	if m.homeless() {
+		return m.create()
+	}
+	return m.sendQueue()
+}
+
+// stop does the nearest thing ^C can mean: end the turn, clear the line, or
+// quit, which takes a second press because the first may be a reflex.
+func (m *model) stop(empty, warned bool) tea.Cmd {
+	switch {
+	case m.talk.running:
+		if m.interrupting {
+			return nil
+		}
+		m.interrupting = true
+		id := m.talk.session.ID
+		return func() tea.Msg { return interruptedMsg{m.opts.Daemon.Interrupt(m.ctx, id)} }
+	case !empty:
+		m.input.Reset()
+	case warned:
+		return tea.Quit
+	default:
+		m.quitting = true
+	}
+	return nil
+}
+
+func (m *model) scroll(lines int) {
+	last := max(0, len(m.flow())-m.flowHeight())
+	if !m.pinned {
+		m.top = last
+	}
+	m.top = max(0, min(m.top+lines, last))
+	m.pinned = m.top < last
+}
+
+// choose gives the keyboard to the list. An empty list does not take it.
+func (m *model) choose() {
+	if len(m.list) == 0 {
+		return
+	}
+	m.choosing, m.filter, m.chosen = true, "", 0
+	if m.follow == nil {
+		m.waiting = false // for the person now, not for the daemon
+		m.opening++
+	}
+	for i, c := range m.list {
+		if c.ID == m.talk.session.ID {
+			m.chosen = i
+		}
+	}
+}
+
+func (m *model) pressedChoosing(key string, msg tea.KeyPressMsg) tea.Cmd {
+	found := m.matches()
+	switch key {
+	case "up":
+		m.chosen = max(0, m.chosen-1)
+	case "down":
+		m.chosen = max(0, min(m.chosen+1, len(found)-1))
+	case "backspace":
+		if r := []rune(m.filter); len(r) > 0 {
+			m.setFilter(string(r[:len(r)-1]))
+		}
+	case "enter":
+		if len(found) == 0 {
+			return nil
+		}
+		m.choosing = false
+		if id := found[m.chosen].ID; id != m.talk.session.ID {
+			return m.open(id, false)
+		}
+	case "esc", "ctrl+c":
+		if m.filter != "" && key == "esc" {
+			m.setFilter("")
+			return nil
+		}
+		m.choosing = false
+		if m.homeless() {
+			return m.create()
+		}
+	default:
+		m.setFilter(m.filter + msg.Text)
+	}
+	return nil
+}
+
+func (m *model) setFilter(filter string) {
+	if filter != m.filter {
+		m.filter, m.chosen = filter, 0
+	}
+}
+
+func (m *model) matches() []protocol.Conversation {
+	if m.filter == "" {
+		return m.list
+	}
+	var found []protocol.Conversation
+	for _, c := range m.list {
+		if strings.Contains(strings.ToLower(c.Title), strings.ToLower(m.filter)) {
+			found = append(found, c)
+		}
+	}
+	return found
+}

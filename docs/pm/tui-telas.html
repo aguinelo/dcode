@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dcode: três telas</title>
+<style>
+:root{--page:#d9dde0;--ink:#1c2226;--soft:#566067;--tbg:#202124;--tfg:#e4e4e4;--tdim:#94979c;--red:#f28b82;--green:#81c995;--blue:#8ab4f8;--mag:#d7aefb;--cyan:#78d9ec}
+body.light{--tbg:#fff;--tfg:#202124;--tdim:#6a6e73;--red:#b3261e;--green:#146c2e;--blue:#1a56c4;--mag:#8430ce;--cyan:#00687a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",sans-serif}
+nav{position:sticky;top:0;background:var(--page);padding:14px 24px;display:flex;flex-wrap:wrap;gap:8px;z-index:2}
+button{font:inherit;font-size:15px;border:0;background:#c3c9ce;color:var(--ink);padding:7px 14px;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible{outline:3px solid #1a56c4;outline-offset:2px}
+.gap{flex:1}
+main{padding:8px 24px 64px;display:grid;gap:48px}
+h2{font-size:26px;line-height:1.2;margin:0 0 4px;font-weight:600}
+section p{margin:0 0 14px;max-width:70ch;color:var(--soft)}
+.scroll{overflow-x:auto}
+.t{display:inline-block;background:var(--tbg);color:var(--tfg);font:14px/20px Menlo,"SF Mono",Consolas,monospace;padding:12px 14px;border-radius:8px;white-space:pre}
+.r{height:20px}.r span{display:inline-block;height:20px;vertical-align:top}
+.b{font-weight:700}.d{color:var(--tdim)}.red{color:var(--red)}.green{color:var(--green)}.blue{color:var(--blue)}.mag{color:var(--mag)}.cyan{color:var(--cyan)}
+.inv{background:var(--tfg);color:var(--tbg)}.cur{background:var(--tfg);color:var(--tbg);animation:k 1.1s steps(1) infinite}
+@keyframes k{50%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+.g{background:var(--band)}.gb{background:var(--band);font-weight:700}.gd{background:var(--band);color:var(--tdim)}
+:root{--band:#34363b}body.light{--band:#e6e8eb;--tdim:#5c6065}
+body:not(.light){--tdim:#a3a7ad}
+</style></head><body>
+<nav id="n"></nav>
+<main>
+<section><h2>1. Conversa</h2><p>A mais próxima do Claude Code. Cada ação fica na conversa com o resultado logo abaixo, e a entrada é uma caixa fixa no pé.</p><div class="scroll"><div class="t" id="b"></div></div></section>
+<section><h2>2. Página</h2><p>Lê como um texto. Uma coluna no centro, sem caixa nenhuma, com as ações escritas como verbos. A cor só aparece quando algo está rodando ou deu errado.</p><div class="scroll"><div class="t" id="a"></div></div></section>
+<section><h2>3. Resumo</h2><p>As ações aparecem enquanto o dcode trabalha e se recolhem numa linha quando ele termina. Sobram o seu pedido e a resposta. Tab abre tudo de novo.</p><div class="scroll"><div class="t" id="c"></div></div></section>
+</main>
+<script>
+const W=100,H=28,esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const parse=s=>s.split(/(\{\w+\|[^}]*\})/).filter(Boolean).map(x=>{const m=x.match(/^\{(\w+)\|([^}]*)\}$/);return m?[m[1],m[2]]:['',x]});
+const len=s=>parse(s).reduce((n,x)=>n+[...x[1]].length,0);
+const sp=n=>' '.repeat(Math.max(0,n));
+const lr=(l,r,w,c)=>{const g=sp(w-len(l)-len(r));return l+(c?`{${c}|${g}}`:g)+r};
+const pad=(s,n)=>s+sp(n-[...s].length);
+const errors=[];
+function draw(id,st,rows){while(rows.length<H)rows.push('');if(rows.length>H)errors.push(id+st+' rows '+rows.length);
+ document.getElementById(id).innerHTML=rows.map((r,i)=>{if(len(r)>W)errors.push(id+st+' line '+i+' '+len(r));r+=sp(W-len(r));return '<div class="r">'+parse(r).map(([c,t])=>c?`<span class="${c}">${esc(t)}</span>`:`<span>${esc(t)}</span>`).join('')+'</div>'}).join('')}
+const bottom=(top,end)=>[...top,...Array(Math.max(0,H-top.length-end.length)).fill(''),...end];
+const up=(top,end)=>[...Array(Math.max(0,H-top.length-end.length)).fill(''),...top,...end];
+const S=[['o log de eventos duplica quando reabro','agora','2 turnos'],['nome da sessão some depois de renomear','ontem','4 turnos'],['trava ao colar um texto grande','sexta','1 turno'],['tirar a dependência do yaml','12 dez','7 turnos'],['cobertura mínima no make check','10 dez','3 turnos']];
+
+/* 1 */
+const X=15,A=s=>sp(X)+s,av=(v,t,r)=>A(lr(pad(v,10)+t,r,70));
+const aHead=['',A('{b|O log de eventos duplica quando reabro a sessão, conserta.}'),'',A('Vou reproduzir antes de mexer.'),'',
+ av('{d|leu}       ','internal/session/eventlog.go','{d|142 linhas}'),av('{d|procurou}  ','quem chama readLog','{d|3 lugares}'),av('{red|falhou}    ','go test ./internal/session','{d|2,1 s}'),
+ A('          {red|esperava 6 eventos, vieram 12}'),A('          {d|eventlog_test.go:88}'),'',A('O arquivo é lido duas vezes: ao abrir e ao continuar.'),''];
+const a={abertura:bottom(['','','','','','','','',A('{b|dcode}'),'',A('O que vamos mudar em ~/dreibox/dcode?'),'',A('{cur| }'),'','',A('{d|Você parou em}'),A(lr('o log de eventos duplica quando reabro','{d|agora}',70)),A(lr('nome da sessão some depois de renomear','{d|ontem}',70))],[A('{d|^R continua uma conversa     ? mostra as teclas     ^D sai}'),'']),
+trabalhando:bottom([...aHead,av('{blue|editando}  ','internal/session/eventlog.go','{blue|4 s}'),'','',A('{d|Depois:} roda também com -race')],['',A('Escreva; a mensagem espera a vez.{cur| }'),'',A('{d|^C interrompe     Esc recupera a mensagem que espera}'),'']),
+pronto:bottom([...aHead,av('{d|editou}    ','internal/session/eventlog.go','{d|6 linhas saíram, 2 entraram}'),av('{d|passou}    ','go test ./internal/session','{d|2,0 s}'),'',A('Pronto. Continuar uma sessão agora reaproveita a leitura feita ao'),A('abrir, e o teste cobre o caso.')],['',A('{cur| }'),'',A('{d|Terminou em 38 s     Tab abre os detalhes     ? mostra as teclas}'),'']),
+sessões:bottom(['','','',A('{b|Continuar qual conversa?}'),'',A('{d|Filtrar:} {cur| }'),'',...S.flatMap((s,i)=>[A(lr((i==1?'{b|'+s[0]+'}':s[0]),(i==1?s[1]:'{d|'+s[1]+'}'),70)),A(i==1?'{blue|Enter abre}  {d|'+s[2]+'}':'{d|'+s[2]+'}'),''])],[A('{d|↑↓ escolhe     Esc volta para a conversa aberta}'),''])};
+a.abertura[12]=A('{cur| }');
+
+/* conversa */
+const B=s=>'  '+s,box=(l,r='')=>[B('{d|╭'+'─'.repeat(94)+'╮}'),B('{d|│} '+lr(l,r,92)+' {d|│}'),B('{d|╰'+'─'.repeat(94)+'╯}')];
+const act=(k,n,t,r,rk='d')=>[B(`{${k}|●} {b|${n}} ${t}`),B(`  {d|└} {${rk}|${r}}`)];
+const you1=t=>B('{cyan|❯} {b|'+t+'}');
+const bHead=['',you1('O log de eventos duplica quando reabro a sessão, conserta.'),'',B('  Vou reproduzir antes de mexer.'),'',...act('green','Ler','internal/session/eventlog.go','142 linhas'),...act('green','Procurar','quem chama readLog','3 lugares'),...act('red','Rodar','go test ./internal/session','esperava 6 eventos, vieram 12 (eventlog_test.go:88)','red'),'',B('  O arquivo é lido duas vezes: ao abrir e ao continuar.'),''];
+const list1=S.flatMap((s,i)=>[i==1?B('{cyan|❯} '+lr('{b|'+s[0]+'}',s[1],92)):B('  '+lr(s[0],'{d|'+s[1]+'}',92)),B('  {d|'+s[2]+'}')]);
+const b={abertura:up(['',B('{cyan|❯} {b|dcode} {d|0.2.0}'),B('  {d|~/dreibox/dcode}'),''],[B('  {d|Última conversa, agora: o log de eventos duplica quando reabro}'),'',...box('{cyan|❯} {cur| }{d|peça uma mudança}'),B('  {d|^R conversas   ? teclas   ^D sair}')]),
+trabalhando:bottom([...bHead,...act('cyan','Editar','internal/session/eventlog.go','4 s','cyan'),'',B('{d|❯ roda também com -race}')],[B(lr('{cyan|◐} Editando eventlog.go','{d|38 s   ^C interrompe}',94)),...box('{cyan|❯} {cur| }{d|escreva; a mensagem espera a vez}'),B('  {d|1 mensagem na fila   Esc traz de volta}')]),
+pronto:bottom([...bHead,...act('green','Editar','internal/session/eventlog.go','{green|2 linhas entraram}').slice(0,1),B('  {d|└} {green|+2} {red|-6}'),...act('green','Rodar','go test ./internal/session','passou em 2,0 s'),'',B('  Pronto. Continuar uma sessão agora reaproveita a leitura feita ao abrir,'),B('  e o teste cobre o caso.')],[...box('{cyan|❯} {cur| }'),B(lr('  {d|Tab detalhes   ^R conversas   ? teclas}','{d|terminou em 38 s}',95))]),
+sessões:up(['',B('  {b|Continuar uma conversa}'),'',...list1,''],[...box('{d|filtrar} {cur| }'),B('  {d|↑↓ escolhe   Enter abre   Esc volta}')])};
+
+/* resumo */
+const cw=92,cx=4,C=s=>sp(cx)+s;
+const band=(l,r='')=>C(lr('{g|  }'+l,r+'{g|  }',cw,'g'));
+const youc=t=>band('{gb|'+t+'}');
+const step=(k,m,v,t,r)=>C(lr(`  {${k}|${m}} ${pad(v,10)}${t}`,`{d|${r}}`,cw-2));
+const field=(l,r)=>[band(''),band(l,r),band(''),''];
+const old=['',youc('Por que o make check demora tanto?'),'',C('  A cobertura roda depois dos testes e compila tudo outra vez. Dá para juntar os dois.'),C('  {d|▸ 3 ações em 12 s}'),''];
+const cHead=[...old,youc('O log de eventos duplica quando reabro a sessão, conserta.'),''];
+const c={abertura:up(['','',C('  {mag|dcode}'),C('  O que vamos mudar em ~/dreibox/dcode?'),'',C('  {d|'+pad('agora',8)+'}'+S[0][0]),C('  {d|'+pad('ontem',8)+'}'+S[1][0]),''],field('{g|  }{cur| }{gd|peça uma mudança}','{gd|^R conversas   ? teclas}')),
+trabalhando:bottom([...cHead,step('green','✓','Ler','internal/session/eventlog.go','142 linhas'),step('green','✓','Procurar','quem chama readLog','3 lugares'),step('red','✕','Rodar','go test ./internal/session','2,1 s'),C('              {red|esperava 6 eventos, vieram 12 (eventlog_test.go:88)}'),step('mag','◐','Editar','internal/session/eventlog.go','4 s'),'',C('  O arquivo é lido duas vezes: ao abrir e ao continuar.')],[C('  {d|depois: roda também com -race}'),...field('{g|  }{cur| }{gd|escreva; a mensagem espera a vez}','{gd|38 s   ^C interrompe}')]),
+pronto:bottom([...cHead,C('  Pronto. O arquivo era lido duas vezes: ao abrir e ao continuar. Agora a segunda leitura'),C('  reaproveita a primeira, e o teste cobre o caso.'),C('  {d|▸ 5 ações em 38 s, 1 arquivo mudou} {green|+2} {red|-6}')],field('{g|  }{cur| }','{gd|Tab abre as ações   ? teclas}')),
+sessões:up(['',C('  {b|Continuar uma conversa}'),'',...S.flatMap((s,i)=>i==1?[band('{gb|'+s[0]+'}','{g|'+s[1]+'}'),band('{gd|'+s[2]+'}'),'']:[C(lr('  '+s[0],'{d|'+s[1]+'}  ',cw)),C('  {d|'+s[2]+'}'),''])],field('{gd|filtrar }{cur| }','{gd|Enter abre   Esc volta}'))};
+
+const states=['abertura','trabalhando','pronto','sessões'];let cur=location.hash?decodeURIComponent(location.hash.slice(1)):'trabalhando';
+const nav=document.getElementById('n');
+function show(s){cur=s;draw('a',s,[...a[s]]);draw('b',s,[...b[s]]);draw('c',s,[...c[s]]);nav.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==s))}
+states.forEach(s=>{const e=document.createElement('button');e.dataset.s=s;e.textContent=s[0].toUpperCase()+s.slice(1);e.onclick=()=>show(s);nav.append(e)});
+const g=document.createElement('span');g.className='gap';nav.append(g);
+const l=document.createElement('button');l.textContent='Terminal claro';l.setAttribute('aria-pressed','false');l.onclick=()=>l.setAttribute('aria-pressed',document.body.classList.toggle('light'));nav.append(l);
+const first=states.includes(cur)?cur:'trabalhando';states.forEach(show);window.errors=errors;show(first);
+</script></body></html>

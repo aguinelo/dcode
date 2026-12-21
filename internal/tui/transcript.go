@@ -1,0 +1,172 @@
+package tui
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/aguinelo/dcode/internal/protocol"
+)
+
+type entryKind int
+
+const (
+	fromPerson entryKind = iota
+	fromModel
+	toolCall
+	failure // a session.error
+	ending  // why a turn did not simply finish
+)
+
+// entry is one item of the conversation.
+type entry struct {
+	kind entryKind
+	text string // what was said; for ending, the reason
+
+	// Of a tool call, and of fromPerson, which stands for the whole turn.
+	started, ended time.Time
+	done, ok       bool
+
+	// Of a tool call.
+	id, tool, target string
+	path             bool // target is a path
+	cut              bool
+
+	drawn drawn
+}
+
+// drawn keeps the lines of an entry that cannot change by itself.
+type drawn struct {
+	lines []string
+	width int
+	open  bool
+}
+
+// transcript is the conversation as its events tell it. The same events always
+// give the same transcript, whether they arrive live or are read back.
+type transcript struct {
+	session protocol.Session // zero until session.created arrives
+	entries []entry
+	running bool
+	started time.Time // of the last turn
+	reason  string    // how the last turn ended
+}
+
+func (t *transcript) apply(e protocol.Event) {
+	if err := t.fold(e); err != nil {
+		t.entries = append(t.entries, entry{kind: failure, text: fmt.Sprintf("cannot read event %d (%s): %v", e.Seq, e.Type, err)})
+	}
+}
+
+func (t *transcript) fold(e protocol.Event) error {
+	switch e.Type {
+	case protocol.EventSessionCreated:
+		return json.Unmarshal(e.Payload, &t.session)
+	case protocol.EventTurnStarted:
+		var p protocol.TurnStarted
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.running, t.started, t.reason = true, e.At, ""
+		t.entries = append(t.entries, entry{kind: fromPerson, text: clean(p.Text), started: e.At})
+	case protocol.EventMessageDelta:
+		var p protocol.MessageDelta
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		if n := len(t.entries); n > 0 && t.entries[n-1].kind == fromModel {
+			last := &t.entries[n-1]
+			last.text += clean(p.Text)
+			last.drawn = drawn{}
+			return nil
+		}
+		t.entries = append(t.entries, entry{kind: fromModel, text: clean(p.Text)})
+	case protocol.EventToolRequested:
+		var p protocol.ToolRequested
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		c := entry{kind: toolCall, id: p.ToolCallID, tool: oneLine(p.Name), started: e.At}
+		c.target, c.path = target(p.Input)
+		t.entries = append(t.entries, c)
+	case protocol.EventToolCompleted:
+		var p protocol.ToolCompleted
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		for i := len(t.entries) - 1; i >= 0; i-- {
+			if c := &t.entries[i]; c.kind == toolCall && c.id == p.ToolCallID {
+				c.done, c.ok, c.cut, c.ended = true, p.OK, p.Truncated, e.At
+				c.text = strings.TrimRight(clean(p.Output), "\n")
+				return nil
+			}
+		}
+		return fmt.Errorf("no call %q", p.ToolCallID)
+	case protocol.EventSessionError:
+		var p protocol.Error
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.entries = append(t.entries, entry{kind: failure, text: clean(p.Message)})
+	case protocol.EventTurnCompleted:
+		var p protocol.TurnCompleted
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.running, t.reason = false, p.Reason
+		for i := len(t.entries) - 1; i >= 0; i-- {
+			if turn := &t.entries[i]; turn.kind == fromPerson {
+				turn.done, turn.ok, turn.ended = true, p.Reason == protocol.ReasonDone, e.At
+				break
+			}
+		}
+		if p.Reason != protocol.ReasonDone && p.Reason != protocol.ReasonError {
+			t.entries = append(t.entries, entry{kind: ending, text: p.Reason})
+		}
+	}
+	return nil // a type this client does not know changes nothing it shows
+}
+
+// current returns the call that is running, or nil.
+func (t *transcript) current() *entry {
+	if !t.running {
+		return nil
+	}
+	for i := len(t.entries) - 1; i >= 0 && t.entries[i].kind != fromPerson; i-- {
+		if c := &t.entries[i]; c.kind == toolCall && !c.done {
+			return c
+		}
+	}
+	return nil
+}
+
+// target names what a call works on, from the input fields the tools use.
+func target(input json.RawMessage) (name string, path bool) {
+	var fields map[string]any
+	if json.Unmarshal(input, &fields) != nil {
+		return "", false
+	}
+	for _, field := range []string{"path", "pattern", "command"} {
+		if s, ok := fields[field].(string); ok {
+			return oneLine(s), field == "path"
+		}
+	}
+	return "", false
+}
+
+// clean makes text safe to draw. Model text and tool output can carry escape
+// sequences, and those would drive the person's terminal.
+func clean(s string) string {
+	s = strings.ReplaceAll(ansi.Strip(s), "\t", "    ")
+	return strings.Map(func(r rune) rune {
+		if r != '\n' && (r < ' ' || r >= 0x7f && r < 0xa0) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+func oneLine(s string) string { return strings.Join(strings.Fields(clean(s)), " ") }
