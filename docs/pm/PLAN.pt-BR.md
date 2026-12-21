@@ -1,14 +1,14 @@
-# Plano do dcode-core
+# Plano do dcode
 
-Reinício do dcode. Mesmas specs da v1, código novo e mínimo, crescendo pelo uso
+Reinício do dcode (v2). Mesmas specs da v1, código novo e mínimo, crescendo pelo uso
 diário e medido desde o primeiro dia. Decidido por Aguinelo em 21/12/2026.
 
 ## Objetivo da v0
 
 Um harness que já serve para desenvolver: pela TUI, pedir uma mudança neste
 repositório, ver as ferramentas rodando, ter os testes verdes e retomar a
-sessão depois de fechar. O primeiro projeto real do dcode-core é o próprio
-dcode-core.
+sessão depois de fechar. O primeiro projeto real do dcode é o próprio
+dcode.
 
 ## O que entra na v0
 
@@ -26,7 +26,7 @@ dcode-core.
 
 ## Logo depois da v0
 
-- **sandbox-policy**, portada da v1. Só depois dela o dcode-core roda em outros
+- **sandbox-policy**, portada da v1. Só depois dela o dcode roda em outros
   projetos.
 
 ## Fora até uma falha contada pedir
@@ -71,4 +71,4 @@ orchestration, distribution, cliente desktop.
 ## Origem das specs
 
 Copiadas de `aguinelo/dcode`, branch `main`, commit registrado em
-`docs/pm/.specs-from`. A v1 segue intacta em sua própria pasta.
+`docs/pm/.specs-from`. A v1 segue no GitHub; esta pasta contém só a reescrita.

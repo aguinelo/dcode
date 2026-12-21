@@ -1,4 +1,4 @@
-# Backlog do dcode-core — v0
+# Backlog do dcode — v0
 
 Estados: `todo`, `doing`, `review`, `done`, `blocked`. Uma tarefa por branch e
 por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
@@ -73,11 +73,11 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - `dcode stats` resume uma sessão e um período.
 
 ### T11 — Aceite da v0
-- Pela TUI, o dcode-core faz uma mudança real neste repositório, com testes verdes.
+- Pela TUI, o dcode faz uma mudança real neste repositório, com testes verdes.
 - Fechar e reabrir retoma a sessão. A trilha mostra tokens, custo e veredito.
-- A partir daqui, o desenvolvimento do dcode-core passa a usar o próprio dcode-core.
+- A partir daqui, o desenvolvimento do dcode passa a usar o próprio dcode.
 
 ### T12 — Sandbox
 - Portar o pacote de sandbox e política da v1 (exceção à regra de não copiar).
 - Seatbelt no macOS, bubblewrap e Landlock no Linux; sandbox e aprovação como eixos separados.
-- Só depois desta tarefa o dcode-core roda em outros projetos.
+- Só depois desta tarefa o dcode roda em outros projetos.

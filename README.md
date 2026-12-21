@@ -1,6 +1,6 @@
-# dcode-core
+# dcode
 
-A from-scratch rewrite of [dcode](https://github.com/aguinelo/dcode): same specs, minimal code, grown by daily use and measured from day one.
+A from-scratch rewrite of dcode (v1 is at https://github.com/aguinelo/dcode): same specs, minimal code, grown by daily use and measured from day one.
 
 **Status:** planning. No code yet.
 

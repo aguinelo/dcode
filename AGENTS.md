@@ -1,6 +1,6 @@
-# dcode-core
+# dcode
 
-A from-scratch rewrite of dcode: an agentic coding harness in Go (a daemon, a
+dcode v2, a from-scratch rewrite: an agentic coding harness in Go (a daemon, a
 terminal client, and the agent loop between them). Same specs as v1, minimal
 code, grown by real daily use and measured from day one.
 
