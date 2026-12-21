@@ -354,3 +354,35 @@ func TestServer_Errors(t *testing.T) {
 		t.Errorf("a refused request left an event: %s", body)
 	}
 }
+
+func TestServer_ListsConversationsOfAWorkspace(t *testing.T) {
+	d := startDaemon(t, says(1, "x"), time.Hour)
+	a := d.create()
+	d.create()
+	status, body := d.call("GET", "/conversations?workspace="+a.Workspace, "")
+	got := parse[protocol.ListConversationsResponse](t, body)
+	if status != http.StatusOK || len(got.Conversations) != 1 || got.Conversations[0].ID != a.ID {
+		t.Errorf("list = %d %s", status, body)
+	}
+	if status, body := d.call("GET", "/conversations?workspace=here", ""); status != 400 || parse[protocol.Error](t, body).Code != protocol.CodeWorkspaceInvalid {
+		t.Errorf("relative workspace = %d %s", status, body)
+	}
+}
+
+func TestServer_InterruptEndsTheTurn(t *testing.T) {
+	d := startDaemon(t, hangs, time.Hour)
+	id := d.create().ID
+	d.submit(id)
+	for range 2 {
+		if status, body := d.call("POST", "/sessions/"+id+"/interrupt", ""); status != http.StatusNoContent || body != "" {
+			t.Fatalf("interrupt = %d %q", status, body)
+		}
+	}
+	events := d.attach(id, "").until(protocol.EventTurnCompleted)
+	if done := parse[protocol.TurnCompleted](t, string(events[2].Payload)); done.Reason != protocol.ReasonInterrupted {
+		t.Errorf("reason = %q", done.Reason)
+	}
+	if status, _ := d.call("POST", "/sessions/none/interrupt", ""); status != 404 {
+		t.Errorf("unknown session = %d, want 404", status)
+	}
+}

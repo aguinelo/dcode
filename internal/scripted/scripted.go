@@ -14,7 +14,7 @@ import (
 
 // Model is the model name of a scripted session. Clients show it, so nobody
 // takes the script for a model.
-const Model = "scripted"
+const Model = protocol.ScriptedModel
 
 const (
 	opening = "This is a fixed script, not a model. It will pretend to call one tool."

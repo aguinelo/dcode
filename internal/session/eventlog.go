@@ -74,6 +74,26 @@ func create(dir string, s protocol.Session, now func() time.Time) (*EventLog, er
 // caller was told it exists. Open removes it and reports its size in Dropped.
 // Any other damage is an error, and leaves the file as it was.
 func Open(dir, id string) (*EventLog, error) {
+	l, err := readLog(dir, id)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(logPath(dir, id), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		return nil, fmt.Errorf("open session log: %w", err)
+	}
+	if l.dropped > 0 {
+		if err := f.Truncate(l.size); err != nil {
+			return nil, errors.Join(fmt.Errorf("remove unfinished event: %w", err), f.Close())
+		}
+	}
+	l.file = f
+	return l, nil
+}
+
+// readLog reads a log without changing it. The result has no file, so it
+// cannot be appended to.
+func readLog(dir, id string) (*EventLog, error) {
 	if !ValidID(id) {
 		return nil, fmt.Errorf("%w: %q", ErrInvalidID, id)
 	}
@@ -98,17 +118,6 @@ func Open(dir, id string) (*EventLog, error) {
 	if len(l.events) == 0 {
 		return nil, fmt.Errorf("session log %s is damaged: no %s event", path, protocol.EventSessionCreated)
 	}
-
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
-	if err != nil {
-		return nil, fmt.Errorf("open session log: %w", err)
-	}
-	if l.dropped > 0 {
-		if err := f.Truncate(l.size); err != nil {
-			return nil, errors.Join(fmt.Errorf("remove unfinished event: %w", err), f.Close())
-		}
-	}
-	l.file = f
 	return l, nil
 }
 

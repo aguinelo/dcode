@@ -119,3 +119,7 @@ type CreateSessionRequest struct {
 type SubmitTurnRequest struct {
 	Text string `json:"text"`
 }
+
+// ScriptedModel is the model name of a session answered by a fixed script.
+// Clients say on screen that it is not a model.
+const ScriptedModel = "scripted"

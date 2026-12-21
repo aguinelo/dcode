@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -39,6 +40,8 @@ func newHandler(store *session.Store, ping time.Duration) http.Handler {
 	mux.HandleFunc("GET /v1/sessions/{id}", h.getSession)
 	mux.HandleFunc("GET /v1/sessions/{id}/events", h.events)
 	mux.HandleFunc("POST /v1/sessions/{id}/turns", h.submitTurn)
+	mux.HandleFunc("POST /v1/sessions/{id}/interrupt", h.interrupt)
+	mux.HandleFunc("GET /v1/conversations", h.listConversations)
 	return mux
 }
 
@@ -88,6 +91,30 @@ func (h *handler) submitTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusAccepted, started)
+}
+
+func (h *handler) interrupt(w http.ResponseWriter, r *http.Request) {
+	sess, err := h.store.Get(r.PathValue("id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	sess.Interrupt()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *handler) listConversations(w http.ResponseWriter, r *http.Request) {
+	workspace := r.URL.Query().Get("workspace")
+	if workspace != "" && !filepath.IsAbs(workspace) {
+		writeError(w, fmt.Errorf("%w: %q is not an absolute path", session.ErrWorkspaceInvalid, workspace))
+		return
+	}
+	found, err := h.store.List(workspace)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, protocol.ListConversationsResponse{Conversations: found})
 }
 
 // events streams the session from ?from= on: first what is recorded, then what

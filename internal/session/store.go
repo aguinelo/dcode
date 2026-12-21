@@ -62,6 +62,7 @@ type Store struct {
 	mu     sync.Mutex
 	closed bool
 	live   map[string]*Session
+	listed map[string]listed // recorded conversations List has read
 }
 
 // OpenStore takes ownership of cfg.Dir, creating it if needed. It fails with
@@ -83,7 +84,7 @@ func OpenStore(cfg Config) (*Store, error) {
 		return nil, fmt.Errorf("lock session directory: %w", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Store{cfg: cfg, lock: lock, ctx: ctx, cancel: cancel, live: map[string]*Session{}}, nil
+	return &Store{cfg: cfg, lock: lock, ctx: ctx, cancel: cancel, live: map[string]*Session{}, listed: map[string]listed{}}, nil
 }
 
 // Create starts a session on workspace, an absolute path to a directory.
@@ -206,6 +207,8 @@ type Session struct {
 	store *Store
 	log   *EventLog
 	mu    sync.Mutex // makes checking for a turn and starting one a single step
+
+	cancel context.CancelFunc // ends the last turn; nil before the first
 }
 
 // Info describes the session as it is now.
@@ -234,8 +237,23 @@ func (s *Session) Submit(text string) (protocol.TurnStarted, error) {
 		s.store.turns.Done()
 		return protocol.TurnStarted{}, err
 	}
-	go s.run(Turn{ID: started.TurnID, Text: text, Session: info})
+	ctx, cancel := context.WithCancel(s.store.ctx)
+	s.cancel = cancel
+	go func() {
+		defer cancel() // or the store keeps the context until it closes
+		s.run(ctx, Turn{ID: started.TurnID, Text: text, Session: info})
+	}()
 	return started, nil
+}
+
+// Interrupt cancels the running turn, if there is one. It does not wait: the
+// turn has ended when its turn.completed is recorded.
+func (s *Session) Interrupt() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cancel != nil {
+		s.cancel()
+	}
 }
 
 // beginTurn counts a new turn, unless the store is closing.
@@ -249,20 +267,19 @@ func (s *Store) beginTurn() bool {
 	return true
 }
 
-func (s *Session) run(turn Turn) {
+func (s *Session) run(ctx context.Context, turn Turn) {
 	defer s.store.turns.Done()
-	ctx := s.store.ctx
 
 	err := s.store.cfg.Runner.Run(ctx, turn, func(typ protocol.EventType, payload any) error {
 		_, err := s.log.Append(ctx, typ, payload)
 		return err
 	})
 
-	// The end of the turn is recorded even when the store is closing.
-	ctx = context.WithoutCancel(ctx)
+	cancelled := ctx.Err() != nil
+	ctx = context.WithoutCancel(ctx) // the end of the turn is always recorded
 	reason := protocol.ReasonDone
 	switch {
-	case err != nil && s.store.ctx.Err() != nil:
+	case err != nil && cancelled:
 		reason = protocol.ReasonInterrupted
 	case err != nil:
 		reason = protocol.ReasonError
