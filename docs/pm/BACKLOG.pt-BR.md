@@ -7,7 +7,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 |---|---|---|---|---|
 | T00 | Esqueleto do repositório | — | — | done |
 | T01 | Vocabulário de eventos e log append-only | client-server-protocol | T00 | done |
-| T02 | Daemon: sessão, turno e SSE no socket unix | client-server-protocol | T01 | todo |
+| T02 | Daemon: sessão, turno e SSE no socket unix | client-server-protocol | T01 | review |
 | T03 | Provedor: um transporte, uma família | provider-adapter | T00, D1 | blocked |
 | T04 | Ferramentas: read, write, edit, bash | tool-suite | T00 | todo |
 | T05 | `Assemble` puro do contexto | context-engine | T01 | todo |

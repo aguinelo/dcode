@@ -100,3 +100,22 @@ type Error struct {
 	Code    string `json:"code"`    // stable, for machines
 	Message string `json:"message"` // English, for people
 }
+
+// The codes of Error that v0 uses.
+const (
+	CodeSessionNotFound   = "session_not_found"
+	CodeTurnAlreadyActive = "turn_already_active"
+	CodeInvalidInput      = "invalid_input"
+	CodeWorkspaceInvalid  = "workspace_invalid"
+	CodeInternal          = "internal"
+)
+
+// CreateSessionRequest asks for a new session.
+type CreateSessionRequest struct {
+	Workspace string `json:"workspace"` // absolute path, required
+}
+
+// SubmitTurnRequest gives a session the user's input.
+type SubmitTurnRequest struct {
+	Text string `json:"text"`
+}

@@ -37,6 +37,8 @@ type EventLog struct {
 	events  []protocol.Event
 	session protocol.Session
 	broken  error // set when the file can no longer be trusted
+	closed  bool
+	changed chan struct{} // closed by the next append or by Close; nil if nobody waits
 }
 
 // Create starts the log of a new session in dir, with session.created as its
@@ -176,6 +178,7 @@ func (l *EventLog) Append(ctx context.Context, typ protocol.EventType, payload a
 	l.size += int64(len(line))
 	l.events = append(l.events, e)
 	l.session = next
+	l.wake()
 	return e, nil
 }
 
@@ -213,6 +216,37 @@ func (l *EventLog) Replay(from uint64) []protocol.Event {
 	return l.events[start:n:n] // capped, so a caller's append copies
 }
 
+// Next returns the events from sequence from on. If there are none yet, it
+// returns a channel that is closed when the log changes, and the caller asks
+// again. No events and no channel means that no more will come.
+//
+// Readers keep their own position and pull, so a slow one never delays Append
+// and costs no memory.
+func (l *EventLog) Next(from uint64) ([]protocol.Event, <-chan struct{}) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	n := uint64(len(l.events))
+	if start := max(from, 1) - 1; start < n {
+		return l.events[start:n:n], nil
+	}
+	if l.closed {
+		return nil, nil
+	}
+	if l.changed == nil {
+		l.changed = make(chan struct{})
+	}
+	return nil, l.changed
+}
+
+// wake tells waiting readers that the log changed. The caller holds l.mu.
+func (l *EventLog) wake() {
+	if l.changed != nil {
+		close(l.changed)
+		l.changed = nil
+	}
+}
+
 // Session returns the session as the log describes it.
 func (l *EventLog) Session() protocol.Session {
 	l.mu.Lock()
@@ -224,10 +258,16 @@ func (l *EventLog) Session() protocol.Session {
 // zero. The caller should report it.
 func (l *EventLog) Dropped() int { return l.dropped }
 
-// Close closes the file. The recorded events stay readable.
+// Close closes the file and ends the readers. The recorded events stay
+// readable. Closing twice does nothing.
 func (l *EventLog) Close() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.closed {
+		return nil
+	}
+	l.closed = true
+	l.wake()
 	return l.file.Close()
 }
 

@@ -21,14 +21,19 @@ func TestRun(t *testing.T) {
 		{name: "no arguments prints the version", args: nil, wantStdout: want},
 		{name: "version flag prints the version", args: []string{"--version"}, wantStdout: want},
 		{name: "unknown argument fails and names it", args: []string{"bogus"}, wantCode: 2, wantStderr: `"bogus"`},
+		{name: "serve without a model says so", args: []string{"serve"}, wantCode: 2, wantStderr: "--scripted"},
+		{name: "serve with an unknown flag", args: []string{"serve", "--bogus"}, wantCode: 2, wantStderr: "bogus"},
+		{name: "serve with an extra argument", args: []string{"serve", "--scripted", "extra"}, wantCode: 2, wantStderr: `"extra"`},
+		{name: "serve on a path it cannot use", args: []string{"serve", "--scripted", "--socket", "/nowhere/s"}, wantCode: 1, wantStderr: "/nowhere/s"},
 		{name: "extra argument fails and names it", args: []string{"--version", "extra"}, wantCode: 2, wantStderr: `"extra"`},
 	}
 
+	t.Setenv("DCODE_STATE_DIR", t.TempDir())
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 
-			if code := run(tt.args, &stdout, &stderr); code != tt.wantCode {
+			if code := run(t.Context(), tt.args, &stdout, &stderr); code != tt.wantCode {
 				t.Errorf("exit code = %d, want %d", code, tt.wantCode)
 			}
 			if got := stdout.String(); got != tt.wantStdout {
