@@ -1,0 +1,102 @@
+// Package protocol is the vocabulary shared by the daemon and its clients. It
+// holds types only: no I/O and no network.
+package protocol
+
+import (
+	"encoding/json"
+	"time"
+)
+
+// EventType names what an Event records.
+type EventType string
+
+// The event types v0 emits.
+const (
+	EventSessionCreated EventType = "session.created" // Session
+	EventTurnStarted    EventType = "turn.started"    // TurnStarted
+	EventMessageDelta   EventType = "message.delta"   // MessageDelta
+	EventToolRequested  EventType = "tool.requested"  // ToolRequested
+	EventToolCompleted  EventType = "tool.completed"  // ToolCompleted
+	EventTurnCompleted  EventType = "turn.completed"  // TurnCompleted
+	EventSessionError   EventType = "session.error"   // Error
+)
+
+// Event is one numbered fact in a session log.
+type Event struct {
+	Seq       uint64          `json:"seq"` // per session, starts at 1, no gaps
+	SessionID string          `json:"session_id"`
+	Type      EventType       `json:"type"`
+	At        time.Time       `json:"at"` // millisecond precision
+	Payload   json.RawMessage `json:"payload"`
+}
+
+// SessionState is what a session is doing now.
+type SessionState string
+
+const (
+	SessionStateIdle    SessionState = "idle"
+	SessionStateRunning SessionState = "running"
+)
+
+// Session describes a session, and is the payload of session.created.
+type Session struct {
+	ID        string       `json:"id"` // ULID
+	State     SessionState `json:"state"`
+	Workspace string       `json:"workspace"` // absolute path
+	Model     string       `json:"model"`
+	CreatedAt time.Time    `json:"created_at"`
+	LastSeq   uint64       `json:"last_seq"`
+
+	// Empty is an answer here, not a missing field, so neither has omitempty.
+	SandboxMode string `json:"sandbox_mode"`
+	Mode        string `json:"mode"`
+}
+
+// TurnStarted records that user input was accepted.
+type TurnStarted struct {
+	TurnID string `json:"turn_id"`
+	Text   string `json:"text"`
+}
+
+// MessageDelta carries a fragment of model text.
+type MessageDelta struct {
+	TurnID string `json:"turn_id"`
+	Text   string `json:"text"`
+}
+
+// ToolRequested records a tool call the model asked for.
+type ToolRequested struct {
+	TurnID     string          `json:"turn_id"`
+	ToolCallID string          `json:"tool_call_id"`
+	Name       string          `json:"name"`
+	Input      json.RawMessage `json:"input"`
+}
+
+// ToolCompleted records the result of a tool call.
+type ToolCompleted struct {
+	ToolCallID string `json:"tool_call_id"`
+	OK         bool   `json:"ok"`
+	Output     string `json:"output"`
+	Truncated  bool   `json:"truncated"`
+}
+
+// The reasons a turn ends.
+const (
+	ReasonDone          = "done"
+	ReasonInterrupted   = "interrupted"
+	ReasonError         = "error"
+	ReasonRefused       = "refused"
+	ReasonDaemonRestart = "daemon_restart"
+)
+
+// TurnCompleted records the end of a turn.
+type TurnCompleted struct {
+	TurnID string `json:"turn_id"`
+	Reason string `json:"reason"`
+}
+
+// Error is a failure that belongs to no turn, and the payload of session.error.
+type Error struct {
+	Code    string `json:"code"`    // stable, for machines
+	Message string `json:"message"` // English, for people
+}

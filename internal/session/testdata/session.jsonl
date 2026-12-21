@@ -1,0 +1,7 @@
+{"seq":1,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"session.created","at":"2026-12-21T13:00:00.123Z","payload":{"id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","state":"idle","workspace":"/work/dcode","model":"test-model","created_at":"2026-12-21T13:00:00.123Z","last_seq":0,"sandbox_mode":"","mode":""}}
+{"seq":2,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"turn.started","at":"2026-12-21T13:00:00.123Z","payload":{"turn_id":"t1","text":"corrige \u003cmain\u003e \u0026 roda\nde novo"}}
+{"seq":3,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"message.delta","at":"2026-12-21T13:00:00.123Z","payload":{"turn_id":"t1","text":"Vou ler."}}
+{"seq":4,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"tool.requested","at":"2026-12-21T13:00:00.123Z","payload":{"turn_id":"t1","tool_call_id":"c1","name":"read","input":{"path":"a\u003cb\u003e.go"}}}
+{"seq":5,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"tool.completed","at":"2026-12-21T13:00:00.123Z","payload":{"tool_call_id":"c1","ok":true,"output":"package main\n","truncated":false}}
+{"seq":6,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"turn.completed","at":"2026-12-21T13:00:00.123Z","payload":{"turn_id":"t1","reason":"done"}}
+{"seq":7,"session_id":"01JFMZ7Q8R9S0T1V2W3X4Y5Z6A","type":"session.error","at":"2026-12-21T13:00:00.123Z","payload":{"code":"internal","message":"disk is full"}}

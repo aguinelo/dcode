@@ -1,4 +1,4 @@
-.PHONY: build test vet fmt check
+.PHONY: build test cover vet fmt check
 
 GO     ?= go
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -11,7 +11,11 @@ build:
 	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "-X github.com/aguinelo/dcode/internal/version.Version=$(VERSION)" -o bin/dcode ./cmd/dcode
 
 test:
-	$(GO) test -race ./...
+	$(GO) test -race -coverprofile=coverage.out ./...
+
+# Holds the 90% floor on the profile the tests just wrote.
+cover: test
+	@sh scripts/coverage.sh coverage.out
 
 vet:
 	$(GO) vet ./...
@@ -21,4 +25,4 @@ fmt:
 	@out=$$(gofmt -l cmd internal) || exit 1; \
 	if [ -n "$$out" ]; then echo "gofmt: unformatted files:"; echo "$$out"; exit 1; fi
 
-check: fmt vet test build
+check: fmt vet cover build
