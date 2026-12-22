@@ -48,6 +48,9 @@ It works with Claude models today. The code that knows about a model family is s
 
 ## Install
 
+> [!NOTE]
+> There is no published release yet, so the command below will stop and say so. Until the first one, install [from source](#from-source).
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | sh
 ```
@@ -62,12 +65,12 @@ To choose the version or the directory:
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | DCODE_VERSION=v1.2.3 DCODE_INSTALL_DIR=~/bin sh
 ```
 
-<details>
+<details open>
 <summary>Other ways to install</summary>
 
 **By hand.** Download the archive of your system and `checksums.txt` from the [releases page](https://github.com/aguinelo/dcode/releases), check one against the other, and put the `dcode` binary somewhere in your `PATH`.
 
-**From source**, with the Go version in [`go.mod`](go.mod):
+<a id="from-source"></a>**From source**, with the Go version in [`go.mod`](go.mod):
 
 ```sh
 git clone https://github.com/aguinelo/dcode
@@ -169,7 +172,7 @@ What leaves your machine is what the model needs: your messages, the content of 
 
 The conversations, with that same content, stay on your disk without encryption. If a file or a command shows a secret, the secret is in the log too.
 
-Found a security problem? Please report it [in private](https://github.com/aguinelo/dcode/security/advisories/new) instead of opening an issue.
+Found a security problem? Please do not write the details in public. [Open an issue](https://github.com/aguinelo/dcode/issues) that only asks for a private way to send them.
 
 ## Cost and usage
 

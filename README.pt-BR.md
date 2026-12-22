@@ -48,6 +48,9 @@ Hoje ele funciona com os modelos Claude. O código que conhece a família do mod
 
 ## Instalar
 
+> [!NOTE]
+> Ainda não há release publicado, então o comando abaixo para e avisa isso. Até o primeiro sair, instale [do código-fonte](#do-codigo-fonte).
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | sh
 ```
@@ -62,12 +65,12 @@ Para escolher a versão ou o diretório:
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | DCODE_VERSION=v1.2.3 DCODE_INSTALL_DIR=~/bin sh
 ```
 
-<details>
+<details open>
 <summary>Outros jeitos de instalar</summary>
 
 **Na mão.** Baixe o arquivo do seu sistema e o `checksums.txt` na [página de releases](https://github.com/aguinelo/dcode/releases), confira um contra o outro e ponha o binário `dcode` em algum lugar do seu `PATH`.
 
-**Do código-fonte**, com a versão do Go que está no [`go.mod`](go.mod):
+<a id="do-codigo-fonte"></a>**Do código-fonte**, com a versão do Go que está no [`go.mod`](go.mod):
 
 ```sh
 git clone https://github.com/aguinelo/dcode
@@ -169,7 +172,7 @@ Sai da sua máquina o que o modelo precisa: as suas mensagens, o conteúdo dos a
 
 As conversas, com esse mesmo conteúdo, ficam no seu disco sem criptografia. Se um arquivo ou um comando mostrar um segredo, ele vai estar no log também.
 
-Achou um problema de segurança? Avise [em particular](https://github.com/aguinelo/dcode/security/advisories/new), em vez de abrir uma issue.
+Achou um problema de segurança? Não escreva os detalhes em público. [Abra uma issue](https://github.com/aguinelo/dcode/issues) pedindo só um jeito privado de mandar.
 
 ## Custo e uso
 
