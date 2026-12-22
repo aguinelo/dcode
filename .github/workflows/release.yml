@@ -1,0 +1,69 @@
+name: release
+
+# A tag v* publishes. Nothing here is done by hand.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the release, and the pinned installer on main
+      id-token: write # signs with the identity of this workflow; there is no key
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Build
+        run: sh scripts/dist.sh "$TAG"
+      - name: Sign the checksums, and check the signature
+        working-directory: dist
+        run: |
+          cosign sign-blob --yes --bundle checksums.txt.sigstore.json checksums.txt
+          cosign verify-blob --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/$TAG" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            checksums.txt
+      - name: Write the digests into the installer
+        run: sh scripts/installer.sh "$TAG" dist/checksums.txt install.sh >dist/install.sh
+      - name: Publish
+        run: |
+          case $TAG in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "$TAG" dist/* --verify-tag --generate-notes "$kind"
+      # The release is public by now, so a failure here warns and does not
+      # paint a good release red.
+      - name: Take the pinned installer to main
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch -q origin main && git switch -q --detach origin/main
+          sh scripts/installer.sh "$TAG" dist/checksums.txt install.sh >"$RUNNER_TEMP/install.sh"
+          cat "$RUNNER_TEMP/install.sh" >install.sh
+          git diff --quiet || {
+            git commit -qm "chore(release): pin the installer to $TAG" install.sh
+            git push -q origin HEAD:main
+          } || echo "::warning::main still has the previous installer; commit the install.sh of the release $TAG"

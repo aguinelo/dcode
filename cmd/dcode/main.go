@@ -52,7 +52,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 				fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", args[1], help)
 				return 2
 			}
-			fmt.Fprintf(stdout, "dcode %s\n", version.Version)
+			fmt.Fprintf(stdout, "dcode %s\n", version.Full())
 			return 0
 		}
 	}

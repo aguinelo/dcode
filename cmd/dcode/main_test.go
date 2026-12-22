@@ -9,7 +9,7 @@ import (
 )
 
 func TestRun(t *testing.T) {
-	want := "dcode " + version.Version + "\n"
+	want := "dcode " + version.Full() + "\n"
 
 	tests := []struct {
 		name       string

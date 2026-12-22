@@ -21,6 +21,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | todo |
 | T14 | Memória persistente | learned-memory | T13 | todo |
 | T15 | Fluxo de trabalho | a cortar | T14 | todo |
+| T16 | Instalação remota e README | distribution | T10 | done |
 
 ## Critérios de aceite
 
@@ -108,3 +109,15 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 ### T15 — Fluxo de trabalho
 - Começa por um recorte aprovado pelo Aguinelo: quais passos são obrigatórios.
 - Passo obrigatório é código; como fazer bem cada passo é prompt.
+
+### T16 — Instalação remota e README
+- Pedida pelo Aguinelo em 22/12/2026. Entra fora da ordem, antes de o repositório ser publicado.
+- `install.sh` segue o contrato da `distribution` `.p` §3: SHA-256 sempre, digest
+  fixado ou assinatura contra release trocado, e aviso quando nenhum dos dois cobriu.
+- Falha em qualquer passo não deixa resíduo e não mexe no binário que já estava lá.
+- Uma tag `v*` roda os testes, constrói, assina, publica e fixa o instalador na `main`.
+- README em inglês e em português, só com o que o dcode faz hoje, e com os limites à vista.
+- **Fora do recorte:** `dcode update`, aviso de versão, fórmula do Homebrew e
+  `DCODE_SKIP_VERIFY`. O release roda os próprios testes em vez de esperar o CI da `main`.
+- **Spec a mudar, com o aceite do Aguinelo:** o cosign 3 assina num arquivo só,
+  `checksums.txt.sigstore.json`; o `.sig` e o `.pem` da `.p` §2 estão obsoletos nele.

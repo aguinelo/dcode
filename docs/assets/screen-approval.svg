@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 385" role="img" aria-label="dcode asks before it runs a command">
+<rect width="880" height="385" rx="10" fill="#14171c"/>
+<g fill="#3a404a"><circle cx="22" cy="18" r="5"/><circle cx="39" cy="18" r="5"/><circle cx="56" cy="18" r="5"/></g>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<text x="36.8" y="55" textLength="8.4" fill="#7fd1e0">❯</text>
+<text x="53.6" y="55" textLength="369.6" fill="#d8dee9" font-weight="700">the total of the cart is wrong, find out why</text>
+<text x="53.6" y="93" textLength="226.8" fill="#d8dee9">I will read the file first.</text>
+<text x="36.8" y="131" textLength="8.4" fill="#9ccf8a">✓</text>
+<text x="53.6" y="131" textLength="33.6" fill="#d8dee9">Read</text>
+<text x="137.6" y="131" textLength="67.2" fill="#d8dee9">total.py</text>
+<text x="784.4" y="131" textLength="58.8" fill="#d8dee9">5 lines</text>
+<text x="36.8" y="150" textLength="8.4" fill="#9ccf8a">✓</text>
+<text x="53.6" y="150" textLength="33.6" fill="#d8dee9">Edit</text>
+<text x="137.6" y="150" textLength="67.2" fill="#d8dee9">total.py</text>
+<text x="792.8" y="150" textLength="50.4" fill="#d8dee9">1 line</text>
+<text x="36.8" y="169" textLength="8.4" fill="#7fd1e0">⠙</text>
+<text x="53.6" y="169" textLength="25.2" fill="#d8dee9">Run</text>
+<text x="137.6" y="169" textLength="445.2" fill="#d8dee9">python3 -c &#x27;import total; print(total.total([2, 2]))&#x27;</text>
+<text x="36.8" y="207" textLength="8.4" fill="#7fd1e0">?</text>
+<text x="53.6" y="207" textLength="142.8" fill="#d8dee9" font-weight="700">Run this command?</text>
+<text x="70.4" y="226" textLength="445.2" fill="#d8dee9">python3 -c &#x27;import total; print(total.total([2, 2]))&#x27;</text>
+<text x="53.6" y="245" textLength="67.2" fill="#d8dee9">a allows</text>
+<text x="146.0" y="245" textLength="67.2" fill="#d8dee9">d denies</text>
+<text x="36.8" y="283" textLength="8.4" fill="#7fd1e0">⠙</text>
+<text x="53.6" y="283" textLength="193.2" fill="#d8dee9">Waiting for your answer</text>
+<text x="666.8" y="283" textLength="42.0" fill="#d8dee9">2.5 s</text>
+<text x="734.0" y="283" textLength="109.2" fill="#d8dee9">^C interrupts</text>
+<path d="M41.0 307Q41.0 297 45.2 297" fill="none" stroke="#d8dee9"/>
+<path d="M45.2 297h789.6" fill="none" stroke="#d8dee9"/>
+<path d="M834.8 297Q839.0 297 839.0 307" fill="none" stroke="#d8dee9"/>
+<path d="M41.0 307V326" fill="none" stroke="#d8dee9"/>
+<text x="53.6" y="321" textLength="8.4" fill="#7fd1e0">❯</text>
+<text x="70.4" y="321" textLength="210.0" fill="#d8dee9">answer the question above</text>
+<path d="M839.0 307V326" fill="none" stroke="#d8dee9"/>
+<path d="M41.0 326Q41.0 335 45.2 335" fill="none" stroke="#d8dee9"/>
+<path d="M45.2 335h789.6" fill="none" stroke="#d8dee9"/>
+<path d="M834.8 335Q839.0 335 839.0 326" fill="none" stroke="#d8dee9"/>
+<text x="717.2" y="359" textLength="126.0" fill="#d8dee9">claude-opus-5-6</text>
+</g>
+</svg>
