@@ -1,6 +1,6 @@
 <h1 align="center">dcode</h1>
 
-<p align="center"><strong>O agente de código que presta contas.</strong></p>
+<p align="center"><strong>Agente de IA open source para programar no terminal, com o custo de cada tarefa medido.</strong></p>
 
 <p align="center">
   <a href="go.mod"><img alt="Versão do Go" src="https://img.shields.io/github/go-mod/go-version/aguinelo/dcode"></a>
@@ -9,15 +9,31 @@
 
 <p align="center"><a href="README.md">English</a> | Português</p>
 
-O dcode é um agente de IA de código aberto que programa no seu terminal. Você descreve o bug ou a funcionalidade, e ele encontra os arquivos, escreve a mudança e roda os testes. Você aprova cada comando antes de rodar e sabe quanto cada tarefa custou, em dólar.
+O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, que roda no seu terminal. Ele lê o seu código, edita arquivos, roda comandos, testes e Git, e resolve tarefas de vários passos a partir de um pedido em linguagem comum. Você aprova cada comando antes de rodar, e cada conversa registra quanto usou em tokens e em dólar.
 
-<p align="center"><a href="#instalar"><b>Instalar</b></a> &nbsp;|&nbsp; <a href="#por-que-o-dcode"><b>Por que o dcode</b></a> &nbsp;|&nbsp; <a href="#como-funciona-um-turno"><b>Como funciona</b></a> &nbsp;|&nbsp; <a href="#roadmap"><b>Roadmap</b></a></p>
+<p align="center"><a href="#instalar"><b>Instalar</b></a> &nbsp;|&nbsp; <a href="#destaques"><b>Destaques</b></a> &nbsp;|&nbsp; <a href="#como-funciona-um-turno"><b>Como funciona</b></a> &nbsp;|&nbsp; <a href="#roadmap"><b>Roadmap</b></a></p>
 
 <p align="center"><img src="docs/assets/screen-approval.svg" width="820" alt="O dcode num terminal. Ele leu e editou total.py e agora pergunta se pode rodar um comando Python."></p>
 
 <p align="center"><sub>A tela real, em inglês, gravada contra um servidor de teste que faz o papel do modelo.</sub></p>
 
-## Peça como você pediria a um colega
+## Destaques
+
+- **Custo por tarefa:** tokens e custo estimado em dólar de cada conversa, ao lado do resultado que você marcou: resolveu, resolveu com correção ou abandonou. O `dcode stats --days 7` [soma a semana](#custo-e-uso).
+- **Comandos só com aprovação:** o comando aparece inteiro na tela e só roda com o seu sim. Sem resposta em dois minutos, vale como não.
+- **Edição protegida:** o agente só edita um arquivo que já leu. Se você mudou o arquivo enquanto isso, a edição é recusada até ele ler a sua versão.
+- **Rápido e leve:** abre em cerca de 33 ms e usa 21 MB de memória.[^1] É um executável só, com download de 4 MB, sem Node, Python ou Docker.
+- **Prompt enxuto:** o prompt de sistema tem menos de 350 palavras, e o histórico é montado para aproveitar o cache do provedor, que cobra menos pelo que o modelo já leu.
+- **Sessões que continuam:** feche o terminal e retome a conversa depois, de onde ela parou.
+- **Privado:** o dcode fala direto com a API do modelo, com a sua chave. Não tem servidor no meio nem telemetria, e as conversas ficam na sua máquina.
+- **Aberto a outros clientes:** o agente roda como um serviço local com API HTTP, e a tela do terminal é um dos clientes possíveis.
+- **Preço:** gratuito. Você paga só o uso da API do modelo.
+
+Funciona no macOS e no Linux, com os modelos Claude, e tem interface em português do Brasil e em inglês.
+
+[^1]: Mediana de 20 aberturas num Apple M5 com macOS, do comando até o campo de mensagem aparecer, numa conversa vazia e sem chamada ao modelo. Medido em 2026-12-22.
+
+## O que dá para pedir
 
 ```text
 o total do carrinho está errado, descobre por quê e corrige
@@ -25,39 +41,6 @@ cria um endpoint para exportar os pedidos em CSV, com testes
 esse teste falha às vezes no CI, acha a causa
 me explica como funciona o login neste projeto
 ```
-
-## Por que o dcode
-
-Agente de código gasta o seu dinheiro e mexe no seu projeto. O dcode foi feito para você controlar as duas coisas.
-
-### Você sabe quanto custou e se valeu a pena
-
-Cada tarefa tem o custo estimado em dólar. No fim, você marca se ela resolveu, resolveu com correção ou foi abandonada. O `dcode stats --days 7` mostra a semana inteira, conversa por conversa, com o preço ao lado do resultado. [Veja um exemplo](#custo-e-uso).
-
-### Nenhum comando roda sem o seu sim
-
-O comando aparece inteiro na tela e espera a sua resposta. Se ninguém responde em dois minutos, a resposta é não. Já as edições de arquivo só acontecem dentro da pasta do projeto.
-
-### Ele não passa por cima do seu trabalho
-
-O dcode só deixa o agente editar um arquivo que ele já leu. Se você mexeu no mesmo arquivo enquanto ele trabalhava, a edição é recusada até ele ler a sua versão. Essas travas estão no código do dcode, então valem mesmo quando o modelo esquece as instruções.
-
-### O seu dinheiro vai para o seu código
-
-O prompt de sistema do dcode tem menos de 350 palavras, e um teste automático impede que ele cresça além disso. Sobra mais espaço para o seu projeto. O histórico da conversa é montado para aproveitar o cache do provedor, que cobra menos pelo que o modelo já leu.
-
-### O seu código não passa por nós
-
-O dcode fala direto com a API do modelo, com a sua chave. Não há servidor no meio, cadastro no dcode nem telemetria. As conversas ficam gravadas na sua máquina, e o código é aberto, com licença MIT.
-
-## O que vem junto
-
-- Continua uma conversa de onde ela parou, mesmo depois de fechar o terminal.
-- Aceita novos pedidos enquanto trabalha e põe na fila.
-- Mostra cada arquivo lido, cada edição e cada comando enquanto acontece.
-- Interface em português do Brasil e em inglês.
-- Um executável só, para macOS e Linux, sem Node, Python ou Docker para instalar.
-- Funciona com os modelos Claude, com a sua chave de API.
 
 ## Conteúdo
 
