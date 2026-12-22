@@ -2,12 +2,16 @@
 
 A from-scratch rewrite of dcode (v1 is at https://github.com/aguinelo/dcode): same specs, minimal code, grown by daily use and measured from day one.
 
-**Status:** phase 1. The screen runs on a daemon that records sessions and streams their events. Answers come from a fixed script, because there is no agent yet.
+**Status:** phase 4. dcode reads and changes files and runs commands with a real model. It edits files inside the current directory by itself and asks before each command. There is no sandbox yet, so an approved command can do anything you can: until there is one, use dcode only on this repository.
 
 ```sh
 make build
-./bin/dcode --scripted      # new conversation; -c continues the latest, -r chooses one
+export DCODE_API_KEY=...    # a Claude API key; it is never written to disk
+./bin/dcode                 # new conversation; -c continues the latest, -r chooses one
+./bin/dcode --scripted      # the same screen with a fixed script, no key and no cost
 ```
+
+`DCODE_MODEL` chooses another Claude model. The default is `claude-opus-5-6`.
 
 - Plan: [`docs/pm/PLAN.pt-BR.md`](docs/pm/PLAN.pt-BR.md)
 - Roadmap: [`docs/pm/ROADMAP.pt-BR.md`](docs/pm/ROADMAP.pt-BR.md)
