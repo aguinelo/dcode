@@ -12,6 +12,8 @@ type State struct {
 	mu    sync.Mutex
 	files map[string]fileState // by path
 	now   int
+
+	commit string
 }
 
 type fileState struct {
@@ -27,6 +29,19 @@ func (s *State) AtMessage(idx int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.now = idx
+}
+
+// AtCommit says which commit the workspace was at when the session started.
+func (s *State) AtCommit(commit string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.commit = commit
+}
+
+func (s *State) commitAtStart() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.commit
 }
 
 func (s *State) message() int {

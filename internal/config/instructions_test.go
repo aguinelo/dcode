@@ -161,3 +161,24 @@ func TestASwitchIsTrueOrFalse(t *testing.T) {
 		}
 	}
 }
+
+func TestANumberHasToBeOne(t *testing.T) {
+	for _, c := range []struct {
+		file, variable string
+		want           int
+		wrong          bool
+	}{{want: 40}, {file: "7", want: 7}, {file: "7", variable: "8", want: 8}, {variable: "0", wrong: true}, {variable: "12abc", wrong: true}, {variable: "-1", wrong: true}} {
+		content := ""
+		if c.file != "" {
+			content = "[memory]\nmax_entries = " + c.file + "\n"
+		}
+		r, err := Load(with(t, content, map[string]string{"DCODE_MEMORY_MAX_ENTRIES": c.variable}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Count(MemoryMaxEntries, 40)
+		if c.wrong != (err != nil) || !c.wrong && got != c.want || c.wrong && !strings.Contains(err.Error(), "DCODE_MEMORY_MAX_ENTRIES") {
+			t.Errorf("%+v: %d, %v", c, got, err)
+		}
+	}
+}

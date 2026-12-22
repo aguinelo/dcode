@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/contextengine"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
@@ -95,11 +94,12 @@ type bench struct {
 	read      int
 }
 
-func newBench(t *testing.T, s *script) *bench { t.Helper(); return newBenchWith(t, s, nil) }
+func newBench(t *testing.T, s *script) *bench { t.Helper(); return newBenchWith(t, s, Config{}) }
 
-func newBenchWith(t *testing.T, s *script, instructions func(string) ([]behavior.Instruction, error)) *bench {
+func newBenchWith(t *testing.T, s *script, cfg Config) *bench {
 	t.Helper()
-	engine, err := New(Config{Model: model, Provider: s, Instructions: instructions, Log: slog.New(slog.DiscardHandler)})
+	cfg.Model, cfg.Provider, cfg.Log = model, s, slog.New(slog.DiscardHandler)
+	engine, err := New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +118,16 @@ func newBenchWith(t *testing.T, s *script, instructions func(string) ([]behavior
 		t.Fatal(err)
 	}
 	return b
+}
+
+// another goes on in a new session on the same workspace.
+func (b *bench) another() {
+	b.t.Helper()
+	var err error
+	if b.session, err = b.store.Create(b.workspace); err != nil {
+		b.t.Fatal(err)
+	}
+	b.read = 0
 }
 
 func (b *bench) write(name, content string) {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/contextengine"
+	"github.com/aguinelo/dcode/internal/memory"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
 	"github.com/aguinelo/dcode/internal/session"
@@ -45,6 +46,10 @@ type Config struct {
 
 	// Instructions finds the instruction files for a workspace. Nil is none.
 	Instructions func(workspace string) ([]behavior.Instruction, error)
+
+	// MemoryEntries is how many notes of earlier sessions a new one starts
+	// with, at most. Zero turns memory off, the tool that takes notes too.
+	MemoryEntries int
 }
 
 // Engine runs the turns of every session.
@@ -86,6 +91,9 @@ func (e *Engine) Run(ctx context.Context, turn session.Turn, emit session.Emit) 
 		engine: e, turn: turn, emit: emit,
 		tools: tools.New(turn.Session.Workspace, tools.DefaultLimits()), state: e.stateOf(turn.Session.ID),
 	}
+	if e.cfg.MemoryEntries > 0 {
+		r.tools = append(r.tools, tools.NewRemember(turn.Session.Workspace, time.Now))
+	}
 	for range e.cfg.Limits.MaxIterations {
 		more, err := r.step(ctx)
 		if err != nil || !more {
@@ -120,7 +128,7 @@ type run struct {
 // What the model reads always comes from the log and from nowhere else, so
 // going on with a conversation later sends the same as going on now.
 func (r *run) step(ctx context.Context) (more bool, err error) {
-	sess, err := r.context()
+	sess, err := r.context(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -133,12 +141,13 @@ func (r *run) step(ctx context.Context) (more bool, err error) {
 		return false, err
 	}
 	r.state.AtMessage(len(sess.History))
+	r.state.AtCommit(sess.Commit)
 	return true, r.runAll(ctx, calls)
 }
 
 // context reads the conversation from the log. The first time, it records what
 // every call of the session will start with.
-func (r *run) context() (contextengine.Session, error) {
+func (r *run) context(ctx context.Context) (contextengine.Session, error) {
 	sess, err := contextengine.Fold(r.turn.Events())
 	if err != nil || sess.Instructions != "" {
 		return sess, err
@@ -150,6 +159,15 @@ func (r *run) context() (contextengine.Session, error) {
 		}
 	}
 	fixed := protocol.SessionContext{}
+	if n := r.engine.cfg.MemoryEntries; n > 0 {
+		var notes string
+		if notes, fixed.Commit, err = memory.Load(ctx, r.turn.Session.Workspace, n); err != nil {
+			return sess, err
+		}
+		if notes != "" {
+			prompt.Instructions = append(prompt.Instructions, behavior.Instruction{Source: behavior.SourceLearned, File: "memory.md", Text: notes})
+		}
+	}
 	fixed.Instructions, err = behavior.Build(prompt, behavior.FormulationFor(r.engine.family))
 	if err != nil {
 		return sess, err

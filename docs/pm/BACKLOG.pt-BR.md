@@ -19,7 +19,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T11 | Aceite da v0 | — | T07 a T10 | done |
 | T12 | Sandbox e política | sandbox-policy | T15 | todo |
 | T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | review |
-| T14 | Memória persistente | learned-memory | T13 | todo |
+| T14 | Memória persistente | learned-memory | T13 | review |
 | T15 | Fluxo de trabalho | a cortar | T14 | todo |
 | T16 | Instalação remota e README | distribution | T10 | done |
 
@@ -106,6 +106,8 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - Entra no prompt pelo caminho da T13, abaixo de tudo que uma pessoa escreveu.
 - Tem limite de entradas, e o corte é dito.
 - Teste de ponta a ponta: uma sessão anota, a seguinte já sabe.
+- **Fora do recorte:** o lembrete para anotar, o endpoint da memória e a medição de
+  quando o modelo anota.
 
 ### T15 — Fluxo de trabalho
 - Começa por um recorte aprovado pelo Aguinelo: quais passos são obrigatórios.

@@ -231,6 +231,10 @@ lang = "pt-BR"
 
 [behavior]
 instructions_enabled = true
+
+[memory]
+enabled = true
+max_entries = 40
 ```
 
 Variável de ambiente ganha do arquivo.
@@ -243,6 +247,8 @@ Variável de ambiente ganha do arquivo.
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | O workspace, para chave que não pertence a nenhum |
 | `DCODE_LANG` | `ui.lang` | `pt-BR` ou `en`. O padrão é o idioma do seu sistema |
 | `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` para de ler os [arquivos de instrução](#arquivos-de-instrução) |
+| `DCODE_MEMORY_ENABLED` | `memory.enabled` | `false` desliga a [memória](#memória): nada é lido nem anotado |
+| `DCODE_MEMORY_MAX_ENTRIES` | `memory.max_entries` | Com quantas anotações uma conversa começa. O padrão é 40 |
 | `DCODE_CONFIG_DIR` | | Onde fica o `config.toml` |
 | `DCODE_STATE_DIR` | | Onde ficam as conversas |
 | `DCODE_SOCKET` | | O socket unix do daemon |
@@ -257,6 +263,25 @@ O dcode lê `CLAUDE.md`, `AGENTS.md` e `DCODE.md` quando uma conversa começa, e
 - Nenhuma instrução tira a pergunta antes de um comando. Quem pergunta é o código, que não lê esses arquivos.
 - Um arquivo que existe e não pode ser lido para o turno e diz por quê. O limite é de 64 KiB cada, e um link do projeto não pode levar para fora dele.
 - Arquivos em subpastas não são carregados, e um `@arquivo` dentro do `CLAUDE.md` não é expandido.
+
+### Memória
+
+Quando o modelo descobre algo que não está escrito em lugar nenhum e que custaria tempo descobrir de novo, ele pode anotar com a ferramenta `remember`. A próxima conversa já começa sabendo.
+
+As anotações ficam em `.dcode/memory.md`, dentro do projeto. É Markdown: revise no diff, mude ou apague o que quiser, e faça o commit se o time também deve ter.
+
+```markdown
+## gotcha: make test precisa de go generate antes
+<!-- aprendido em 2026-12-22 · commit a2c6e69 -->
+
+`make test` falha com `undefined: Summary.Rows` quando os arquivos gerados estão velhos.
+```
+
+- São três tipos: `gotcha` (armadilha), `decision` (decisão) e `convention` (convenção).
+- O que uma pessoa escreveu num arquivo de instrução vem depois das anotações e vale mais que elas.
+- O dcode só acrescenta no fim do arquivo. Nunca reescreve nem apaga uma anotação.
+- Anotação feita num commit que não existe mais no repositório chega ao modelo marcada como duvidosa.
+- Passando do limite ficam as mais novas, e o modelo é avisado de quantas ficaram de fora.
 
 ### Onde ficam as coisas
 
@@ -293,7 +318,8 @@ flowchart LR
 | `internal/contextengine` | Transforma um log no que o modelo lê, sempre com o mesmo resultado |
 | `internal/behavior` | O prompt de sistema |
 | `internal/policy` | Decide se uma chamada roda, pergunta ou é recusada |
-| `internal/tools` | `read`, `write`, `edit` e `bash` |
+| `internal/tools` | `read`, `write`, `edit`, `bash` e `remember` |
+| `internal/memory` | As anotações que passam de uma conversa para a outra |
 | `internal/provider` | O transporte e a família do modelo |
 | `internal/usage` | Tokens, custo, vereditos e notas |
 | `internal/tui` | A interface de terminal, feita com [Bubble Tea](https://github.com/charmbracelet/bubbletea) |
@@ -315,9 +341,8 @@ Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras 
 
 O dcode está no começo. O que vem a seguir, na ordem do [plano completo](docs/pm/ROADMAP.pt-BR.md):
 
-1. Memória que dura de uma conversa para a outra.
-2. Um fluxo de trabalho com passos que o agente não consegue pular.
-3. Um sandbox em volta dos comandos, no macOS e no Linux.
+1. Um fluxo de trabalho com passos que o agente não consegue pular.
+2. Um sandbox em volta dos comandos, no macOS e no Linux.
 
 Também não há compactação, então uma conversa muito longa acaba quando enche a janela do modelo. Windows não é suportado, e Claude é a única família de modelo.
 

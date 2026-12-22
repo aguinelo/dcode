@@ -467,3 +467,12 @@ func TestRender_ActivityWithoutVerbs(t *testing.T) {
 	s.shows("Ler       README.md") // the action itself still says what it is
 	s.lacks("Lendo")
 }
+
+func TestRender_ANoteShowsWhatItSays(t *testing.T) {
+	t.Parallel()
+	d := newFakeDaemon()
+	s := open(t, d, nil)
+	startTurn(d, "new", "x")
+	call(d, "new", "c1", "remember", `{"type":"gotcha","subject":"generate first","body":"Run go generate."}`)
+	s.shows("Anotar    generate first")
+}

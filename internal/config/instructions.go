@@ -1,16 +1,15 @@
 package config
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/aguinelo/dcode/internal/behavior"
+	"github.com/aguinelo/dcode/internal/textfile"
 )
 
 // instructionFiles are the names that are read, the weakest first.
@@ -46,10 +45,11 @@ func Instructions(getenv func(string) string, workspace string) ([]behavior.Inst
 func instructionsIn(folder string, files fs.FS, source behavior.InstructionSource) ([]behavior.Instruction, error) {
 	var found []behavior.Instruction
 	for _, name := range instructionFiles {
-		text, err := readInstructions(files, name)
+		text, err := textfile.Read(files, name, maxInstructionBytes)
 		if err != nil {
 			return nil, unusable(filepath.Join(folder, name), err)
 		}
+		text = strings.TrimSpace(text)
 		if text == "" {
 			continue
 		}
@@ -60,33 +60,6 @@ func instructionsIn(folder string, files fs.FS, source behavior.InstructionSourc
 		found = append(found, behavior.Instruction{Source: source, File: name, Text: text})
 	}
 	return found, nil
-}
-
-func readInstructions(files fs.FS, name string) (string, error) {
-	info, err := fs.Stat(files, name)
-	if err != nil {
-		if link, lerr := fs.Lstat(files, name); lerr == nil && link.Mode()&fs.ModeSymlink != 0 {
-			return "", errors.New("it is a link to a file that is missing or outside the project")
-		}
-		if errors.Is(err, fs.ErrNotExist) {
-			return "", nil
-		}
-		return "", err
-	}
-	if !info.Mode().IsRegular() { // opening a pipe would wait forever
-		return "", errors.New("it is not a file")
-	}
-	if info.Size() > maxInstructionBytes {
-		return "", fmt.Errorf("it has %d bytes, and the limit is %d", info.Size(), maxInstructionBytes)
-	}
-	data, err := fs.ReadFile(files, name)
-	if err != nil {
-		return "", err
-	}
-	if !utf8.Valid(data) {
-		return "", errors.New("it is not UTF-8 text")
-	}
-	return strings.TrimSpace(string(data)), nil
 }
 
 func unusable(path string, err error) error {

@@ -47,3 +47,18 @@ func TestInstructionsOnlyAdd(t *testing.T) {
 		t.Error("nothing says that instructions do not loosen the safety rules")
 	}
 }
+
+func TestNothingLearnedComesAfterWhatAPersonWrote(t *testing.T) {
+	learned, user, project := Instruction{Source: SourceLearned, File: "memory.md", Text: "LEARNED"},
+		Instruction{Source: SourceUser, File: "AGENTS.md", Text: "USER"}, Instruction{Source: SourceProject, File: "AGENTS.md", Text: "PROJECT"}
+	for _, order := range [][]Instruction{{learned, user, project}, {user, learned, project}, {project, user, learned}, {project, learned, user}} {
+		got, err := Build(Prompt{Doctrine: Default(), Boundary: AskBeforeCommands, Instructions: order}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, u, p := strings.Index(got, "LEARNED"), strings.Index(got, "USER"), strings.Index(got, "PROJECT")
+		if l < 0 || u < l || p < u || !strings.Contains(got, "# Learned memory.md") {
+			t.Errorf("learned at %d, user at %d, project at %d", l, u, p)
+		}
+	}
+}

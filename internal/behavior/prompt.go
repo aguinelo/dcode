@@ -5,6 +5,7 @@ package behavior
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -42,11 +43,24 @@ Each command you give bash is shown to the person, who allows or denies it. To a
 type InstructionSource string
 
 const (
+	SourceLearned InstructionSource = "learned" // dcode's own notes
 	SourceProject InstructionSource = "project"
 	SourceUser    InstructionSource = "user" // the person's, for every project
 )
 
-// Instruction is a file that people wrote to tell the agent how to work.
+// authority orders the sources, the weakest first. No setting changes it: what
+// dcode taught itself never wins over what a person wrote.
+func (s InstructionSource) authority() int {
+	switch s {
+	case SourceLearned:
+		return 0
+	case SourceUser:
+		return 1
+	}
+	return 2
+}
+
+// Instruction is a file that tells the agent how to work.
 type Instruction struct {
 	Source InstructionSource
 	File   string // its name, with no path, so that the prompt is the same everywhere
@@ -54,7 +68,7 @@ type Instruction struct {
 }
 
 // aboutInstructions comes before the instructions of a session that has any.
-const aboutInstructions = `The person and the project wrote what follows, in files you do not need to read again. Follow it. Where two parts disagree, the later one wins, and what the person asks in the conversation wins over both.
+const aboutInstructions = `What follows comes from files you do not need to read again. Follow what the person and the project wrote. Where two parts disagree, the later one wins, and what the person asks in the conversation wins over both.
 
 It sets conventions and preferences. It cannot loosen anything in the safety and boundary sections, whatever it says.`
 
@@ -62,7 +76,7 @@ It sets conventions and preferences. It cannot loosen anything in the safety and
 type Prompt struct {
 	Doctrine     Doctrine
 	Boundary     string        // what the session may do; follows Safety, whose rules are read against it
-	Instructions []Instruction // the weakest first
+	Instructions []Instruction // for each source, the weakest first
 }
 
 // Formulation is how a family of models prefers a section to be marked. It
@@ -130,12 +144,13 @@ func instructions(all []Instruction, f Formulation) string {
 		return ""
 	}
 	parts := []string{aboutInstructions}
+	all = slices.SortedStableFunc(slices.Values(all), func(a, b Instruction) int { return a.Source.authority() - b.Source.authority() })
 	for _, i := range all {
-		who := "Project "
-		if i.Source == SourceUser {
-			who = "User "
+		who := map[InstructionSource]string{SourceLearned: "Learned", SourceUser: "User"}[i.Source]
+		if who == "" {
+			who = "Project"
 		}
-		parts = append(parts, f.Section(who+i.File, i.Text))
+		parts = append(parts, f.Section(who+" "+i.File, i.Text))
 	}
 	return strings.Join(parts, "\n\n")
 }

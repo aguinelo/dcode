@@ -21,6 +21,9 @@ func TestAnswerer(t *testing.T) {
 		{"a workspace that is not one", map[string]string{"DCODE_API_KEY": "k", "DCODE_ANTHROPIC_WORKSPACE": "a b"}, "", "DCODE_ANTHROPIC_WORKSPACE"},
 		{"no instructions", map[string]string{"DCODE_API_KEY": "k", "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED": "false"}, "claude-opus-5-6", ""},
 		{"a switch that is not one", map[string]string{"DCODE_API_KEY": "k", "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED": "maybe"}, "", "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED"},
+		{"no memory", map[string]string{"DCODE_API_KEY": "k", "DCODE_MEMORY_ENABLED": "false"}, "claude-opus-5-6", ""},
+		{"a memory that is no switch", map[string]string{"DCODE_API_KEY": "k", "DCODE_MEMORY_ENABLED": "maybe"}, "", "DCODE_MEMORY_ENABLED"},
+		{"a memory of no size", map[string]string{"DCODE_API_KEY": "k", "DCODE_MEMORY_MAX_ENTRIES": "0"}, "", "DCODE_MEMORY_MAX_ENTRIES"},
 		{"an address in the clear", map[string]string{"DCODE_API_KEY": "k", "DCODE_BASE_URL": "http://example.com"}, "", "https"},
 	} {
 		getenv := func(name string) string {

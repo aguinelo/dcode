@@ -43,7 +43,7 @@ func (f *folding) add(e protocol.Event) error {
 			return fmt.Errorf("the session already has its context")
 		}
 		f.fixed = true
-		f.session.Instructions = p.Instructions
+		f.session.Instructions, f.session.Commit = p.Instructions, p.Commit
 		for _, t := range p.Tools {
 			f.session.Tools = append(f.session.Tools, ToolDef(t))
 		}

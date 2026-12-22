@@ -8,6 +8,7 @@ import (
 	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/config"
 	"github.com/aguinelo/dcode/internal/loop"
+	"github.com/aguinelo/dcode/internal/memory"
 	"github.com/aguinelo/dcode/internal/provider"
 	"github.com/aguinelo/dcode/internal/scripted"
 	"github.com/aguinelo/dcode/internal/session"
@@ -45,6 +46,17 @@ func answerer(getenv func(string) string, useScript bool, log *slog.Logger) (mod
 	}
 	if instructed {
 		cfg.Instructions = func(workspace string) ([]behavior.Instruction, error) { return config.Instructions(getenv, workspace) }
+	}
+	remembers, err := settings.Bool(config.MemoryEnabled, true)
+	if err != nil {
+		return "", nil, err
+	}
+	entries, err := settings.Count(config.MemoryMaxEntries, memory.DefaultEntries)
+	if err != nil {
+		return "", nil, err
+	}
+	if remembers {
+		cfg.MemoryEntries = entries
 	}
 	engine, err := loop.New(cfg)
 	if err != nil {

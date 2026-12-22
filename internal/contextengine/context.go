@@ -53,6 +53,7 @@ type Session struct {
 	Instructions string
 	Tools        []ToolDef // sent beside the messages, before them
 	History      []Message
+	Commit       string // where the workspace was at the start; not sent
 }
 
 // Assemble returns the messages of the next model call: the instructions, then

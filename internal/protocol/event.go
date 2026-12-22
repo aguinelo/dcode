@@ -66,6 +66,7 @@ type Session struct {
 type SessionContext struct {
 	Instructions string           `json:"instructions"`
 	Tools        []ToolDefinition `json:"tools"`
+	Commit       string           `json:"commit,omitempty"` // where the workspace was; dates what the session learns
 }
 
 // ToolDefinition is a tool as the model sees it.

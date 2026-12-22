@@ -26,6 +26,9 @@ const (
 	// BehaviorInstructions turns off the reading of instruction files.
 	BehaviorInstructions = "behavior.instructions_enabled"
 
+	MemoryEnabled    = "memory.enabled"
+	MemoryMaxEntries = "memory.max_entries" // how many notes the prompt shows
+
 	// ModelAnthropicWorkspace is for a key that belongs to no workspace.
 	ModelAnthropicWorkspace = "model.anthropic_workspace"
 )
@@ -40,6 +43,8 @@ var variables = map[string]string{
 	ModelAnthropicWorkspace: "DCODE_ANTHROPIC_WORKSPACE",
 	UILang:                  "DCODE_LANG",
 	BehaviorInstructions:    "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED",
+	MemoryEnabled:           "DCODE_MEMORY_ENABLED",
+	MemoryMaxEntries:        "DCODE_MEMORY_MAX_ENTRIES",
 }
 
 const credentialVariable = "DCODE_API_KEY"
@@ -96,6 +101,19 @@ func (r Resolved) Bool(key string, def bool) (bool, error) {
 		return def, fmt.Errorf("%s is %q, and it has to be true or false (set in %s)", key, v.Value, v.Origin)
 	}
 	return on, nil
+}
+
+// Count returns a number that is at least one, or def if nobody set it.
+func (r Resolved) Count(key string, def int) (int, error) {
+	v, ok := r.values[key]
+	if !ok {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v.Value)
+	if err != nil || n < 1 {
+		return def, fmt.Errorf("%s is %q, and it has to be a whole number from 1 up (set in %s)", key, v.Value, v.Origin)
+	}
+	return n, nil
 }
 
 // Resolve merges layers, the weakest first. It is pure.
@@ -194,11 +212,11 @@ func readFile(path string) (map[string]string, error) {
 
 var (
 	section    = regexp.MustCompile(`^\[([A-Za-z0-9_-]+)\]\s*(?:#.*)?$`)
-	assignment = regexp.MustCompile(`^([A-Za-z0-9_-]+)\s*=\s*(?:"((?:[^"\\]|\\["\\])*)"|'([^']*)'|(true|false))\s*(?:#.*)?$`)
+	assignment = regexp.MustCompile(`^([A-Za-z0-9_-]+)\s*=\s*(?:"((?:[^"\\]|\\["\\])*)"|'([^']*)'|(true|false|[0-9]+))\s*(?:#.*)?$`)
 )
 
 // parse reads the part of TOML the settings need: sections, and keys with text
-// in quotes, true or false. Anything else is an error, never skipped, and the error does not
+// in quotes, true, false or a number. Anything else is an error, never skipped, and the error does not
 // repeat the line: it can hold a secret.
 func parse(text string) (map[string]string, error) {
 	values, prefix := map[string]string{}, ""

@@ -280,7 +280,7 @@ a grade sabem que uma conversa pertence a um loop sem ler outro fluxo.
 | `type` | Payload | Quando |
 |---|---|---|
 | `session.created` | `Session` | criação |
-| `session.context` | `{"instructions":string,"tools":[{"name":string,"description":string,"schema":object}]}` | uma vez por sessão, antes da primeira chamada ao modelo: o começo de toda requisição, gravado para que retomar mande os mesmos bytes |
+| `session.context` | `{"instructions":string,"tools":[{"name":string,"description":string,"schema":object}],"commit"?:string}` | uma vez por sessão, antes da primeira chamada ao modelo: o começo de toda requisição, gravado para que retomar mande os mesmos bytes |
 | `turn.started` | `{"turn_id":string,"text":string,"documents"?:[]AttachedDocument,"origin"?:string}` | entrada aceita; `text` é o que foi pedido, `documents` os arquivos lidos com ele; `origin` é quem abriu o turno — ausente é a pessoa, `children` é o harness trazendo à orquestradora os relatos dos filhos (`orchestration` .p §10) |
 | `message.delta` | `{"turn_id":string,"text":string}` | fragmento de texto do modelo |
 | `message.ended` | `{"turn_id":string,"raw":any?}` | o modelo terminou uma mensagem, depois do último texto e da última chamada dela. `raw` é a mensagem como o provedor a mandou: só o adaptador do provedor a lê, e nenhum cliente a mostra (`provider-adapter` RN-10) |

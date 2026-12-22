@@ -214,3 +214,4 @@ seguinte. Um contrato que mede a presença aprova um agente que grava tudo.
 - [202608180133 — Memória aprendida](changelog/202608180133-memoria-aprendida.md)
 - [202609281513 — Uma linha, uma promessa](changelog/202609281513-uma-linha-uma-promessa.md)
 - [202610172315 — A spec segue o código](changelog/202610172315-a-spec-segue-o-codigo.md)
+- [202612221930 — A memória na v2](changelog/202612221930-a-memoria-na-v2.md)

@@ -197,7 +197,7 @@ func target(input json.RawMessage) (name string, path bool) {
 	if json.Unmarshal(input, &fields) != nil {
 		return "", false
 	}
-	for _, field := range []string{"path", "pattern", "command"} {
+	for _, field := range []string{"path", "pattern", "command", "subject"} {
 		if s, ok := fields[field].(string); ok {
 			return oneLine(s), field == "path"
 		}

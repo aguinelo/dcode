@@ -231,6 +231,10 @@ lang = "en"
 
 [behavior]
 instructions_enabled = true
+
+[memory]
+enabled = true
+max_entries = 40
 ```
 
 An environment variable wins over the file.
@@ -243,6 +247,8 @@ An environment variable wins over the file.
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | The workspace, for a key that belongs to none |
 | `DCODE_LANG` | `ui.lang` | `en` or `pt-BR`. By default, the language of your system |
 | `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` stops reading the [instruction files](#instruction-files) |
+| `DCODE_MEMORY_ENABLED` | `memory.enabled` | `false` turns [memory](#memory) off: nothing is read or noted |
+| `DCODE_MEMORY_MAX_ENTRIES` | `memory.max_entries` | How many notes a conversation starts with. 40 by default |
 | `DCODE_CONFIG_DIR` | | Where `config.toml` is |
 | `DCODE_STATE_DIR` | | Where the conversations are |
 | `DCODE_SOCKET` | | The unix socket of the daemon |
@@ -257,6 +263,25 @@ dcode reads `CLAUDE.md`, `AGENTS.md` and `DCODE.md` when a conversation starts, 
 - No instruction removes the question before a command. That question is code and does not read these files.
 - A file that is there and cannot be read stops the turn and says why. The limit is 64 KiB each, and a link in a project cannot lead out of it.
 - Files in subdirectories are not loaded, and an `@file` inside `CLAUDE.md` is not expanded.
+
+### Memory
+
+When the model finds out something that is written nowhere and would cost time to find out again, it can note it with the `remember` tool. The next conversation starts knowing it.
+
+The notes are in `.dcode/memory.md`, inside the project. It is Markdown: review it in the diff, change it or delete from it, and commit it if you want the team to have it.
+
+```markdown
+## gotcha: make test needs go generate first
+<!-- aprendido em 2026-12-22 · commit a2c6e69 -->
+
+`make test` fails with `undefined: Summary.Rows` when the generated files are old.
+```
+
+- There are three types: `gotcha`, `decision` and `convention`.
+- Anything a person wrote in an instruction file comes after the notes, and wins over them.
+- dcode only adds to the end of the file. It never rewrites or deletes a note.
+- A note made at a commit that the repository no longer has is shown to the model as doubtful.
+- Past the limit the newest notes stay, and the model is told how many were left out.
 
 ### Where things are
 
@@ -293,7 +318,8 @@ flowchart LR
 | `internal/contextengine` | Turns a log into what the model reads, always with the same result |
 | `internal/behavior` | The system prompt |
 | `internal/policy` | Decides whether a tool call runs, asks or is refused |
-| `internal/tools` | `read`, `write`, `edit` and `bash` |
+| `internal/tools` | `read`, `write`, `edit`, `bash` and `remember` |
+| `internal/memory` | The notes that pass from one conversation to the next |
 | `internal/provider` | The transport and the model family |
 | `internal/usage` | Tokens, cost, verdicts and notes |
 | `internal/tui` | The terminal interface, on [Bubble Tea](https://github.com/charmbracelet/bubbletea) |
@@ -315,9 +341,8 @@ Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules o
 
 dcode is early software. What comes next, in the order of the [full plan](docs/pm/ROADMAP.pt-BR.md):
 
-1. Memory that lasts from one conversation to the next.
-2. A workflow with steps the agent cannot skip.
-3. A sandbox around commands, on macOS and Linux.
+1. A workflow with steps the agent cannot skip.
+2. A sandbox around commands, on macOS and Linux.
 
 There is also no compaction, so a very long conversation ends when it fills the model's window. Windows is not supported, and Claude is the only model family.
 
