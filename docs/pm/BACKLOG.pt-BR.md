@@ -73,6 +73,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - `dcode stats` resume uma sessão e um período.
 
 ### T11 — Aceite da v0
+- Roteiro: [`ACEITE-v0.pt-BR.md`](ACEITE-v0.pt-BR.md). Depende da chave do Aguinelo.
 - Pela TUI, o dcode faz uma mudança real neste repositório, com testes verdes.
 - Fechar e reabrir retoma a sessão. A trilha mostra tokens, custo e veredito.
 - A partir daqui, o desenvolvimento do dcode passa a usar o próprio dcode.
