@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -215,5 +216,21 @@ func TestPaths(t *testing.T) {
 	t.Setenv("HOME", "")
 	if _, err := StateDir(env()); err == nil {
 		t.Error("StateDir without a home did not fail")
+	}
+}
+
+func TestRun_LeavesNoSocketBehind(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1)) // so that serving starts late
+	dir := shortDir(t)
+	socket := filepath.Join(dir, "s")
+	for range 50 {
+		ctx, cancel := context.WithCancel(context.Background())
+		err := Run(ctx, Config{Socket: socket, StateDir: filepath.Join(dir, "state"), Runner: hangs, Log: slog.New(slog.DiscardHandler), Ready: cancel})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Lstat(socket); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("Run returned with the socket still open: %v", err)
+		}
 	}
 }

@@ -72,5 +72,8 @@ func Run(ctx context.Context, cfg Config) error {
 	if stopErr != nil {
 		stopErr = errors.Join(fmt.Errorf("a client did not disconnect in time: %w", stopErr), srv.Close())
 	}
+	if serveErr == nil {
+		<-failed // Shutdown does not close a socket that Serve had not reached yet
+	}
 	return errors.Join(serveErr, storeErr, stopErr)
 }
