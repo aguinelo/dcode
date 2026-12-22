@@ -3,7 +3,6 @@
 <p align="center"><strong>O agente de código para o terminal com regras garantidas por código e cada conversa medida.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/aguinelo/dcode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aguinelo/dcode/actions/workflows/ci.yml/badge.svg"></a>
   <a href="go.mod"><img alt="Versão do Go" src="https://img.shields.io/github/go-mod/go-version/aguinelo/dcode"></a>
   <a href="LICENSE"><img alt="Licença: MIT" src="https://img.shields.io/github/license/aguinelo/dcode"></a>
 </p>
