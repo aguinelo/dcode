@@ -280,8 +280,10 @@ a grade sabem que uma conversa pertence a um loop sem ler outro fluxo.
 | `type` | Payload | Quando |
 |---|---|---|
 | `session.created` | `Session` | criação |
+| `session.context` | `{"instructions":string,"tools":[{"name":string,"description":string,"schema":object}]}` | uma vez por sessão, antes da primeira chamada ao modelo: o começo de toda requisição, gravado para que retomar mande os mesmos bytes |
 | `turn.started` | `{"turn_id":string,"text":string,"documents"?:[]AttachedDocument,"origin"?:string}` | entrada aceita; `text` é o que foi pedido, `documents` os arquivos lidos com ele; `origin` é quem abriu o turno — ausente é a pessoa, `children` é o harness trazendo à orquestradora os relatos dos filhos (`orchestration` .p §10) |
 | `message.delta` | `{"turn_id":string,"text":string}` | fragmento de texto do modelo |
+| `message.ended` | `{"turn_id":string,"raw":any?}` | o modelo terminou uma mensagem, depois do último texto e da última chamada dela. `raw` é a mensagem como o provedor a mandou: só o adaptador do provedor a lê, e nenhum cliente a mostra (`provider-adapter` RN-10) |
 | `tool.requested` | `{"turn_id":string,"tool_call_id":string,"name":string,"input":object}` | modelo pediu ferramenta |
 | `tool.approval_required` | `ApprovalRequest` | cruzou fronteira do sandbox (RN-4) |
 | `tool.approval_resolved` | `{"approval_id":string,"decision":ApprovalDecision}` | decisão registrada |
@@ -309,7 +311,7 @@ type ApprovalRequest struct {
     ToolCallID      string    `json:"tool_call_id"`
     Tool            string    `json:"tool"`
     Command         string    `json:"command,omitempty"`          // comando renderizado, quando houver
-    BoundaryCrossed string    `json:"boundary_crossed"`           // "network" | "workspace_write" | "filesystem_read"
+    BoundaryCrossed string    `json:"boundary_crossed"`           // "network" | "workspace_write" | "filesystem_read" | "command" (sem sandbox, todo comando é a fronteira)
     ExpiresAt       time.Time `json:"expires_at"`                 // quando a pergunta expira negada (RN-5); posto antes de o evento sair. Zero: quem responde não tem prazo
 }
 ```
@@ -621,6 +623,7 @@ Implementa RN-4 e RN-5, ligando ADR-02 a ADR-04.
 | `turn_already_active` | 409 | viola RN-8 |
 | `no_active_turn` | 409 | correção (`steer`) para um turno que não está rodando — mande como mensagem |
 | `invalid_input` | 400 | pedido que o daemon não consegue ler ou que viola uma regra de entrada (corpo malformado, base64 inválido, parâmetro fora do formato), com o que estava errado |
+| `approval_not_found` | 404 | a sessão existe, a pergunta não |
 | `approval_already_resolved` | 409 | outro cliente decidiu antes |
 | `approval_expired` | 410 | prazo esgotado; já negado |
 | `events_expired` | 410 | `from` anterior à retenção |

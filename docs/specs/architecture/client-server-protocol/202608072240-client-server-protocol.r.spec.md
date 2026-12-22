@@ -72,3 +72,4 @@ Uma sessão processa um turno por vez. Entrada nova durante turno em andamento �
 ## 6. Changelog
 
 _Sem alterações desde a criação._
+- [202612221100 — O contexto e a resposta crua entram no log](changelog/202612221100-o-contexto-e-a-resposta-crua-entram-no-log.md)

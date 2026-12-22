@@ -60,7 +60,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - Teste de ponta a ponta com provedor falso: tarefa de duas ferramentas.
 
 ### T08 — Configuração
-- Modelo e credencial lidos de arquivo e de variável de ambiente, como na spec.
+- Modelo lido de arquivo e de variável de ambiente. Credencial só de `DCODE_API_KEY`; no arquivo, a partida falha (RN-3 da spec).
 - Credencial ausente falha na partida, com mensagem que diz o que configurar.
 
 ### T09 — TUI mínima

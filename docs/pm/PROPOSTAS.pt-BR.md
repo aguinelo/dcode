@@ -1,8 +1,8 @@
 # Mudanças de spec propostas
 
-O código dos loops 1 e 2 segue as specs, menos nos pontos abaixo. Nenhuma spec
-foi editada: cada linha espera um sim ou não do Aguinelo. Sim, a spec muda. Não,
-o código muda.
+**Todas aprovadas pelo Aguinelo em 22/12/2026** e já aplicadas nas specs, cada
+família com a sua entrada de changelog. A tabela fica como registro do que mudou:
+"hoje" é como a spec era antes.
 
 | # | Spec | Hoje a spec diz | O código faz | Por quê |
 |---|---|---|---|---|

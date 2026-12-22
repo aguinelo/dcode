@@ -110,6 +110,8 @@ default do produto               ← perde para tudo
 
 Vale para toda chave de toda spec, sem exceção nem caso especial.
 
+**Na v0, a camada "config do projeto" não é lida.** Um repositório clonado poderia trocar o endereço do provedor e receber a credencial. Quando ela voltar, `model.base_url` fica de fora: endereço só vem da pessoa.
+
 ### RN-8 — Valor efetivo é sempre explicável
 O usuário consegue perguntar ao dcode qual é o valor efetivo de qualquer chave **e de onde ele veio** (US-8).
 
@@ -133,3 +135,4 @@ Comando que executasse ação direta seria uma segunda superfície de execução
 ## 6. Changelog
 
 - [202608101900 — Tradução de instruções de terceiros](changelog/202608101900-traducao-de-instrucoes-de-terceiros.md)
+- [202612221120 — A configuração do projeto não é lida na v0](changelog/202612221120-a-configuracao-do-projeto-nao-e-lida.md)

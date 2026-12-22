@@ -221,7 +221,7 @@ type StreamEventType string
 
 const (
     EventTextDelta        StreamEventType = "text_delta"
-    EventReasoningDelta   StreamEventType = "reasoning_delta"    // pensamento do modelo; nunca entra no histórico (RN-10)
+    EventReasoningDelta   StreamEventType = "reasoning_delta"    // pensamento do modelo; nunca entra no histórico como texto (RN-10)
     EventToolCallOpened   StreamEventType = "tool_call_opened"   // uma call começou a chegar: nome e id já conhecidos
     EventToolCallProgress StreamEventType = "tool_call_progress" // quanto dos argumentos dela já chegou
     EventToolCall         StreamEventType = "tool_call"
@@ -404,7 +404,7 @@ Mede a fidelidade da família de modelo, não a corretude do código.
 - Duas tool calls paralelas no mesmo stream saem como duas calls, cada uma com seus argumentos.
 - `finish_reason` repetido não emite a mesma call duas vezes.
 - Call que o stream não terminou de emitir vira erro `tool_schema`, nunca execução.
-- Raciocínio nunca aparece em evento de texto nem no histórico (RN-10).
+- Raciocínio nunca aparece em evento de texto. No histórico, só o assinado, opaco e sem mudança (RN-10).
 - Frame que só carrega marcador de raciocínio e espaço em branco não produz evento algum.
 - O cabeçalho `anthropic-workspace-id` só sai no transporte `anthropic`, e só quando um workspace foi configurado.
 - Requisição Anthropic sem teto configurado leva o teto que a família declara para o modelo, nunca um número fixo.

@@ -16,7 +16,7 @@
 
 ## 2. Arquivo de config
 
-Esta seção não declara chave. O caminho de `config.toml` não é configurável: é `<config>/config.toml` para o usuário e `<workspace>/.dcode/config.toml` para o projeto (`.p`, seções 2 e 5). Cada chave **dentro** do arquivo é declarada, com tipo e default, na `.config.spec.md` da família que a lê; o esquema inteiro é `config.KnownKeys`. `DCODE_CONFIG_FILE`, `DCODE_PROJECT_CONFIG` e `DCODE_CONFIG_STRICT` foram removidas em `202608110900` por nunca terem sido lidas — chave desconhecida é sempre erro, sem interruptor.
+Esta seção não declara chave. O caminho de `config.toml` não é configurável: é `<config>/config.toml` para o usuário e `<workspace>/.dcode/config.toml` para o projeto, que a v0 não lê (RN-7), (`.p`, seções 2 e 5). Cada chave **dentro** do arquivo é declarada, com tipo e default, na `.config.spec.md` da família que a lê; o esquema inteiro é `config.KnownKeys`. `DCODE_CONFIG_FILE`, `DCODE_PROJECT_CONFIG` e `DCODE_CONFIG_STRICT` foram removidas em `202608110900` por nunca terem sido lidas — chave desconhecida é sempre erro, sem interruptor.
 
 ## 3. Descoberta de instruções
 

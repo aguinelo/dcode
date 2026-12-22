@@ -44,7 +44,7 @@ $DCODE_HOME/
 # `.config.spec.md` da família que a lê.
 
 [model]
-name                = "MiniMax-M3"   # DCODE_MODEL
+name                = "claude-opus-5-6" # DCODE_MODEL
 transport           = ""             # DCODE_TRANSPORT; vazio = preferido da família
 family              = ""             # DCODE_FAMILY;    vazio = resolvido pelo nome
 base_url            = ""             # DCODE_BASE_URL;  vazio = endpoint da família
@@ -162,7 +162,7 @@ const (
     SourceLocked  Source = "locked"  // administrador
     SourceFlag    Source = "flag"
     SourceEnv     Source = "env"
-    SourceProject Source = "project" // <workspace>/.dcode/config.toml
+    SourceProject Source = "project" // <workspace>/.dcode/config.toml; não lido na v0 (RN-7)
     SourceUser    Source = "user"    // <config>/config.toml
     SourceDefault Source = "default"
 )

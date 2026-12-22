@@ -104,7 +104,9 @@ Executar tool call malformada com input adivinhado é como um agente corrompe ar
 **Uma call parcial é malformada.** Frame não é unidade de significado: os argumentos chegam partidos, e uma call emitida antes do fim do stream chega à ferramenta sem input. Isso não é erro do modelo, e tratá-lo como erro do modelo esconde o defeito no adaptador — o sintoma é a ferramenta respondendo *"campo obrigatório ausente"* para toda chamada.
 
 ### RN-10 — Raciocínio não é resposta
-O pensamento do modelo viaja em canal próprio e **nunca** entra no histórico.
+O pensamento do modelo viaja em canal próprio e **nunca** entra no histórico como texto.
+
+**Exceção: raciocínio assinado.** Quando o provedor assina o raciocínio e exige recebê-lo de volta, como o Claude, ele volta **intacto e opaco**, dentro da resposta em que veio. O dcode não o lê, não o mostra e não o altera. Só a família que o recebeu o devolve.
 
 Um modelo que lê o próprio raciocínio de volta como algo que disse em voz alta passa a defendê-lo em vez de reconsiderar. E o texto seria pago em todo turno seguinte da sessão, o que contraria a ADR-03 diretamente.
 
@@ -115,7 +117,7 @@ Família que manda o raciocínio duplicado no campo de conteúdo é o caso comum
 - Roteamento entre múltiplos provedores por custo ou capacidade.
 - Cache de resposta do lado do dcode — o cache que importa é o de prefixo, do lado do provedor.
 - Fine-tuning, embeddings e qualquer chamada que não seja completude de chat.
-- Contabilidade de custo em dinheiro.
+- Contabilidade de custo em dinheiro: é da família `usage-measurement`.
 
 ## 6. Changelog
 
@@ -137,3 +139,4 @@ Família que manda o raciocínio duplicado no campo de conteúdo é o caso comum
 - [202610161630 — O erro Anthropic diz a sua classe](changelog/202610161630-o-erro-anthropic-diz-a-sua-classe.md)
 - [202610162300 — A recusa do modelo é dita](changelog/202610162300-a-recusa-do-modelo-e-dita.md)
 - [202610171700 — A spec alcança o código](changelog/202610171700-a-spec-alcanca-o-codigo.md)
+- [202612221110 — O raciocínio assinado volta intacto, e o padrão é o Claude](changelog/202612221110-o-raciocinio-assinado-volta-intacto.md)
