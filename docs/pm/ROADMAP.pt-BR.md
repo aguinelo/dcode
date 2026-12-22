@@ -8,6 +8,9 @@ detalha as tarefas, e este arquivo diz a ordem e quando cada fase acaba.
 spec aprovadas em 22/12/2026; falta nelas a chamada real ao modelo, que depende da
 chave. A fase 0 foi aceita em 21/12/2026 e a fase 1 em 22/12/2026.
 
+A primeira conversa com o modelo real aconteceu em 22/12/2026, com o cache
+funcionando. Falta a T11, uma mudança real feita com as ferramentas.
+
 O trabalho anda em loops de cerca de uma hora. Cada um abre com a revisão do
 anterior: o que não ficou bom entra como correção.
 
@@ -40,12 +43,18 @@ Quem executa nunca afrouxa a régua: mudar critério é decisão do Aguinelo.
 | 3 | Modelo | T03, T08 | Fase 0, **D1** | Resposta de um modelo real |
 | 4 | Agente | T07 | Fases 1, 2 e 3 | Pedido vira mudança em arquivo |
 | 5 | Uso diário | T10, T11 | Fase 4 | **v0** |
-| 6 | Fronteira | T12 | Fase 5 | dcode em outros projetos |
-| 7 | Crescimento | saem das notas de uso | Fase 6 | Uma melhora medida por volta |
-| 8 | Prova | a cortar | Fase 7 | Números publicados |
+| 6 | Comportamento | T13, T14, T15 | Fase 5 | Instruções, memória e fluxo de trabalho |
+| 7 | Fronteira | T12 | Fase 6 | dcode em outros projetos |
+| 8 | Crescimento | saem das notas de uso | Fase 7 | Uma melhora medida por volta |
+| 9 | Prova | a cortar | Fase 8 | Números publicados |
 
-Aprovado pelo Aguinelo em 21/12/2026. As fases 7 e 8 ainda não têm tarefas: elas
+Aprovado pelo Aguinelo em 21/12/2026. As fases 8 e 9 ainda não têm tarefas: elas
 são cortadas no backlog quando a fase anterior fechar.
+
+**Mudança de 22/12/2026, aprovada pelo Aguinelo:** a fase 6, Comportamento, é nova
+e vem antes do sandbox. É uma exceção à regra de só aceitar recurso com falha
+contada, e vale só para T13, T14 e T15. O resto da regra continua: cada um entra
+com chave de liga/desliga. Até a fase 7 fechar, o dcode só roda neste repositório.
 
 ## Quando a TUI aparece
 
@@ -108,7 +117,22 @@ Antes do código da T10, o Aguinelo aprova a spec curta de medição de uso.
 
 Daqui em diante, o dcode é desenvolvido com o próprio dcode.
 
-### Fase 6 — Fronteira
+### Fase 6 — Comportamento
+
+Cada comportamento se divide em dois: o que o código garante é harness, o que
+depende de julgamento é prompt (`behavior-definition`, RN-2).
+
+Dois loops: instruções e memória no primeiro, fluxo de trabalho no segundo.
+
+**Saída**
+- O `AGENTS.md` chega ao modelo sem que ele precise abrir o arquivo, e a ordem de
+  quem vence é a da spec.
+- O que uma sessão anotou está no contexto da seguinte, abaixo das regras escritas
+  por pessoas, e aparece no diff.
+- Um passo obrigatório do fluxo não pode ser pulado pelo modelo.
+- Cada um desliga por configuração, e desligado o prompt não fala dele.
+
+### Fase 7 — Fronteira
 
 Sandbox reescrito a partir da spec, sem código da v1.
 
@@ -118,7 +142,7 @@ Sandbox reescrito a partir da spec, sem código da v1.
 - Sandbox e aprovação mudam de forma independente.
 - O dcode conclui uma tarefa em outro projeto.
 
-### Fase 7 — Crescimento
+### Fase 8 — Crescimento
 
 Este loop não tem fim previsto. Cada volta dura uma semana:
 
@@ -131,10 +155,10 @@ Este loop não tem fim previsto. Cada volta dura uma semana:
 
 **Saída de cada volta:** uma mudança aceita ou descartada, com o número ao lado.
 
-**Pronto para a fase 8:** conjunto fixo com pelo menos 10 tarefas reais e
+**Pronto para a fase 9:** conjunto fixo com pelo menos 10 tarefas reais e
 quatro voltas completas.
 
-### Fase 8 — Prova
+### Fase 9 — Prova
 
 Retoma a tese de medição do diagnóstico de 15/12/2026. Cada volta produz uma
 tabela e precisa de teto de gasto aprovado antes de rodar.
@@ -147,7 +171,7 @@ tabela e precisa de teto de gasto aprovado antes de rodar.
 
 ## Fila de candidatos
 
-O que a v1 tinha e ficou de fora. Nada aqui tem data: entra pela fase 7, e só
+O que a v1 tinha e ficou de fora. Nada aqui tem data: entra pela fase 8, e só
 quando a falha da direita aparecer contada nas notas.
 
 | Família | Falha que justificaria |
@@ -157,12 +181,14 @@ quando a falha da direita aparecer contada nas notas.
 | loop-command | Traduzir specs em critérios à mão, toda vez |
 | recoverable-cycle | Uma tentativa piora o que já funcionava |
 | working-defaults | A mesma prática básica precisa ser pedida de novo |
-| learned-memory | O agente redescobre o mesmo fato do projeto em cada sessão |
 | task-ledger | O trabalho não cabe numa sessão e o fio se perde |
 | delegated-writing | A espera por tarefas independentes em sequência atrapalha |
 | orchestration | Coordenar vários agentes à mão toma o seu tempo |
 | distribution | Instalar ou atualizar em outra máquina dá trabalho |
 | cliente desktop | A TUI impede um uso real |
+
+A T15 pode puxar `done-qualifier`, `loop-command` ou `working-defaults` desta lista;
+o recorte dela diz quais.
 
 Compactação de contexto também ficou fora da v0. Ela entra quando sessões reais
 baterem no limite da janela.

@@ -1,4 +1,4 @@
-# Backlog do dcode — v0
+# Backlog do dcode
 
 Estados: `todo`, `doing`, `review`, `done`, `blocked`. Uma tarefa por branch e
 por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
@@ -17,7 +17,10 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T09 | TUI mínima | client-tui | T02 | done |
 | T10 | Medição de uso | usage-measurement | T07, T09 | done |
 | T11 | Aceite da v0 | — | T07 a T10 | todo |
-| T12 | Sandbox e política | sandbox-policy | T11 | todo |
+| T12 | Sandbox e política | sandbox-policy | T15 | todo |
+| T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | todo |
+| T14 | Memória persistente | learned-memory | T13 | todo |
+| T15 | Fluxo de trabalho | a cortar | T14 | todo |
 
 ## Critérios de aceite
 
@@ -83,3 +86,25 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - Testes de fuga: escrita fora da área permitida e acesso à rede são barrados de verdade, em cada sistema.
 - Seatbelt no macOS, bubblewrap e Landlock no Linux; sandbox e aprovação como eixos separados.
 - Só depois desta tarefa o dcode roda em outros projetos.
+
+### T13 — Instruções
+- O harness lê os arquivos de instrução ao criar a sessão e os põe no prompt, com
+  a origem de cada um. O pedido "leia o AGENTS.md" sai da doutrina.
+- Ordem e precedência da `configuration` §4: do usuário, do projeto, do diretório.
+- Nenhuma instrução afrouxa a seção de segurança nem a de fronteira.
+- Uma sessão usa do começo ao fim as instruções com que nasceu.
+- Arquivo ausente é silêncio; arquivo que existe e não dá para ler é erro visível.
+- **A decidir na abertura do loop:** a spec lê `AGENTS.md` e `DCODE.md`, mas não
+  `CLAUDE.md`, que o prompt de hoje cita.
+
+### T14 — Memória persistente
+- Ferramenta `remember`, que acrescenta em `.dcode/memory.md`, com tipo, data e commit.
+- Tipos fechados: `gotcha`, `decision`, `convention`. Outro tipo é recusado com erro
+  que nomeia os três.
+- Entra no prompt pelo caminho da T13, abaixo de tudo que uma pessoa escreveu.
+- Tem limite de entradas, e o corte é dito.
+- Teste de ponta a ponta: uma sessão anota, a seguinte já sabe.
+
+### T15 — Fluxo de trabalho
+- Começa por um recorte aprovado pelo Aguinelo: quais passos são obrigatórios.
+- Passo obrigatório é código; como fazer bem cada passo é prompt.

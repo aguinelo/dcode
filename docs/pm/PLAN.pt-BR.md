@@ -41,13 +41,16 @@ Versão nova entra quando for estável: nada de `rc` ou `beta`.
 
 ## Logo depois da v0
 
+- **Comportamento** (T13 a T15): instruções carregadas pelo harness, memória
+  persistente e fluxo de trabalho. Antes do sandbox por decisão do Aguinelo em
+  22/12/2026, como exceção à regra 1 de crescimento.
 - **sandbox-policy**, reescrita a partir da spec. Só depois dela o dcode roda em
   outros projetos.
 
 ## Fora até uma falha contada pedir
 
 failure-feedback, done-qualifier, loop-command, recoverable-cycle,
-working-defaults, learned-memory, task-ledger, delegated-writing,
+working-defaults, task-ledger, delegated-writing,
 orchestration, distribution, cliente desktop.
 
 ## Regra de crescimento
