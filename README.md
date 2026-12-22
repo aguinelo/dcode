@@ -151,7 +151,7 @@ If your key belongs to no workspace, the API also asks for a workspace id. Set i
 | `/verdict` | Says how the conversation went, or changes what you said |
 | `/lang en`, `/lang pt-BR` | Changes the language of the interface |
 
-Commands are in English in every language of the interface. A command that does not exist stays on the line, with a warning, and does not go to the model.
+Type `/` to see the commands: <kbd>Tab</kbd> completes and <kbd>Enter</kbd> uses. Their names are in English in every language of the interface. A command that does not exist stays on the line, with a warning, and does not go to the model.
 
 ## How a turn works
 

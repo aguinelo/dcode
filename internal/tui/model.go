@@ -114,6 +114,7 @@ type model struct {
 	parked   []string // text that waits for an empty line
 	notice   string
 	judging  judging
+	menu     menu
 	quitting bool // ^C was pressed once on an empty line
 	help     bool
 	expanded bool

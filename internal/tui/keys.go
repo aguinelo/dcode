@@ -34,6 +34,9 @@ func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
 	if m.asked() {
 		return m.pressedAsked(key, settled)
 	}
+	if cmd, ours := m.pressedMenu(key); ours {
+		return cmd
+	}
 	switch key {
 	case "enter":
 		return m.enter()
@@ -122,7 +125,11 @@ func (m *model) pressedAsked(key string, settled bool) tea.Cmd {
 
 func (m *model) edit(msg tea.Msg) tea.Cmd {
 	var cmd tea.Cmd
+	before := m.input.Value()
 	m.input, cmd = m.input.Update(msg)
+	if m.input.Value() != before {
+		m.menu = menu{}
+	}
 	return cmd
 }
 

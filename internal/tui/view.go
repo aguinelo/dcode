@@ -107,7 +107,7 @@ func (m *model) bottom() (lines []string, x, y int) {
 	if m.judging.open {
 		lines = append(lines, m.judgingLines()...)
 	} else {
-		lines = append(lines, m.activity())
+		lines = append(append(lines, m.activity()), m.menuLines()...)
 	}
 
 	rows, cx, cy := m.inputRows()
@@ -242,6 +242,8 @@ func (m *model) footer() string {
 		hint = m.words.ListHint
 	} else if m.asked() {
 		hint = "" // the question says its own keys
+	} else if len(m.offered()) > 0 {
+		hint = m.words.MenuHint
 	}
 	room, left := m.inner()-2-ansi.StringWidth(right)-3, ""
 	for _, part := range strings.Split(hint, "   ") {

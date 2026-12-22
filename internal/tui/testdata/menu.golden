@@ -1,0 +1,24 @@
+
+
+
+
+
+
+
+  ❯ conserta o teste
+
+  ✗ Rodar     go test ./...                                              0,0 s
+              FAIL store_test.go:12
+              exit status 1
+
+    O teste falhou.
+    ▸ 2 ações em 0,0 s
+
+
+      /lang       Mostra ou troca o idioma da interface
+    ❯ /note       Grava o que você escrever depois. O modelo não lê
+      /verdict    Diz como a conversa terminou, ou muda o que foi dito
+  ╭──────────────────────────────────────────────────────────────────────────╮
+  │ ❯ /                                                                      │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+    ↑↓ escolhe   Tab completa   Enter usa   Esc fecha               test-model

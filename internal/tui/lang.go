@@ -35,7 +35,7 @@ type text struct {
 	NoVerdict, Judged, JudgedNow                string // Judged and JudgedNow come before a verdict
 	Parked, Noted, EmptyNote, NoTalkYet         string
 	HelpLang, LangNow, NoLang                   string // LangNow takes a language; NoLang what was typed and the languages
-	NoCommand                                   string // takes what was typed and the commands
+	MenuHint, NoCommand                         string // NoCommand takes what was typed and the commands
 	Read, Search, List, Edit, Write, Run        string // a tool's name and what it is doing
 }
 
@@ -73,8 +73,8 @@ var languages = map[string]text{
 		HowDidItGo: "Como terminou esta conversa?", Solved: "resolveu", Fixed: "resolveu com correção", Abandoned: "abandonou",
 		NoVerdict: "1, 2 ou 3 responde   Esc segue sem responder", Judged: "veredito gravado:", JudgedNow: "agora:",
 		HelpLang: "Mostra ou troca o idioma da interface", LangNow: "idioma da interface: %s", NoLang: "não há o idioma %q; há %s",
-		NoCommand: "não há o comando %s; há %s",
-		Parked:    "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
+		MenuHint: "↑↓ escolhe   Tab completa   Enter usa   Esc fecha", NoCommand: "não há o comando %s; há %s",
+		Parked: "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
 		Read: "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
 		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando",
 	},
@@ -111,8 +111,8 @@ var languages = map[string]text{
 		HowDidItGo: "How did this conversation go?", Solved: "solved", Fixed: "solved after a fix", Abandoned: "abandoned",
 		NoVerdict: "1, 2 or 3 answers   Esc goes on without answering", Judged: "verdict recorded:", JudgedNow: "now:",
 		HelpLang: "Shows or changes the interface language", LangNow: "interface language: %s", NoLang: "there is no language %q; there are %s",
-		NoCommand: "there is no command %s; there are %s",
-		Parked:    "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
+		MenuHint: "↑↓ choose   Tab completes   Enter uses   Esc closes", NoCommand: "there is no command %s; there are %s",
+		Parked: "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
 		Read: "Read|Reading", Search: "Search|Searching", List: "List|Listing",
 		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running",
 	},

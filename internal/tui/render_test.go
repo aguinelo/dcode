@@ -67,6 +67,7 @@ func TestRender_Golden(t *testing.T) {
 			s.shows("Esperando")
 		}},
 		{"help", 100, 24, Look{}, func(s *screen) { s.typed("?") }},
+		{"menu", 80, 24, Look{}, func(s *screen) { s.typed("/"); s.key(tea.KeyDown) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := opened(t, func(o *Options) { o.Look = tt.look })
