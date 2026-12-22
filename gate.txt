@@ -1,0 +1,90 @@
+gate 1
+commit 76e81650ac748e13244e78db9b7a1e0c09152d75
+tree 029cd3f959df21f48401b8010e949e1891034933
+date 2026-12-22T20:54:43Z
+go 1.27.5
+pass macos 12s
+pass linux 51s
+pass secrets 1s
+
+# macos
+ok  	github.com/aguinelo/dcode/cmd/dcode	1.281s	coverage: 81.2% of statements
+ok  	github.com/aguinelo/dcode/internal/behavior	1.207s	coverage: 92.1% of statements
+ok  	github.com/aguinelo/dcode/internal/client	2.064s	coverage: 96.6% of statements
+ok  	github.com/aguinelo/dcode/internal/config	1.221s	coverage: 97.4% of statements
+ok  	github.com/aguinelo/dcode/internal/contextengine	1.200s	coverage: 92.2% of statements
+ok  	github.com/aguinelo/dcode/internal/loop	1.745s	coverage: 93.5% of statements
+ok  	github.com/aguinelo/dcode/internal/memory	1.307s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/policy	1.204s	coverage: 98.3% of statements
+ok  	github.com/aguinelo/dcode/internal/protocol	1.191s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/provider	1.295s	coverage: 94.8% of statements
+ok  	github.com/aguinelo/dcode/internal/scripted	1.241s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/server	2.688s	coverage: 93.2% of statements
+ok  	github.com/aguinelo/dcode/internal/session	1.326s	coverage: 93.1% of statements
+ok  	github.com/aguinelo/dcode/internal/textfile	1.226s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/tools	4.365s	coverage: 94.1% of statements
+ok  	github.com/aguinelo/dcode/internal/tui	7.615s	coverage: 97.8% of statements
+ok  	github.com/aguinelo/dcode/internal/usage	1.209s	coverage: 97.8% of statements
+ok  	github.com/aguinelo/dcode/internal/vcs	1.862s	coverage: 97.1% of statements
+ok  	github.com/aguinelo/dcode/internal/version	1.218s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/scripts	3.965s	coverage: [no statements]
+coverage: 100.0%  github.com/aguinelo/dcode/internal/scripted
+coverage:  94.1%  github.com/aguinelo/dcode/internal/tools
+coverage:  93.5%  github.com/aguinelo/dcode/internal/loop
+coverage:  97.1%  github.com/aguinelo/dcode/internal/vcs
+coverage: 100.0%  github.com/aguinelo/dcode/internal/version
+coverage:  93.2%  github.com/aguinelo/dcode/internal/server
+coverage:  92.1%  github.com/aguinelo/dcode/internal/behavior
+coverage:  97.8%  github.com/aguinelo/dcode/internal/usage
+coverage:  96.6%  github.com/aguinelo/dcode/internal/client
+coverage: 100.0%  github.com/aguinelo/dcode/internal/textfile
+coverage:  98.3%  github.com/aguinelo/dcode/internal/policy
+coverage:  92.2%  github.com/aguinelo/dcode/internal/contextengine
+coverage:  97.4%  github.com/aguinelo/dcode/internal/config
+coverage:  97.8%  github.com/aguinelo/dcode/internal/tui
+coverage:  93.1%  github.com/aguinelo/dcode/internal/session
+coverage: 100.0%  github.com/aguinelo/dcode/internal/memory
+coverage: 100.0%  github.com/aguinelo/dcode/internal/protocol
+coverage:  94.8%  github.com/aguinelo/dcode/internal/provider
+coverage:  95.8%  total (floor 90%)
+
+# linux
+ok  	github.com/aguinelo/dcode/cmd/dcode	1.032s	coverage: 81.2% of statements
+ok  	github.com/aguinelo/dcode/internal/behavior	1.016s	coverage: 92.1% of statements
+ok  	github.com/aguinelo/dcode/internal/client	1.863s	coverage: 96.6% of statements
+ok  	github.com/aguinelo/dcode/internal/config	1.014s	coverage: 97.4% of statements
+ok  	github.com/aguinelo/dcode/internal/contextengine	1.009s	coverage: 92.2% of statements
+ok  	github.com/aguinelo/dcode/internal/loop	1.151s	coverage: 93.5% of statements
+ok  	github.com/aguinelo/dcode/internal/memory	1.034s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/policy	1.015s	coverage: 98.3% of statements
+ok  	github.com/aguinelo/dcode/internal/protocol	1.005s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/provider	1.125s	coverage: 95.4% of statements
+ok  	github.com/aguinelo/dcode/internal/scripted	1.021s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/server	2.329s	coverage: 93.2% of statements
+ok  	github.com/aguinelo/dcode/internal/session	1.089s	coverage: 93.1% of statements
+ok  	github.com/aguinelo/dcode/internal/textfile	1.006s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/internal/tools	3.957s	coverage: 94.1% of statements
+ok  	github.com/aguinelo/dcode/internal/tui	8.277s	coverage: 97.8% of statements
+ok  	github.com/aguinelo/dcode/internal/usage	1.012s	coverage: 97.8% of statements
+ok  	github.com/aguinelo/dcode/internal/vcs	1.026s	coverage: 97.1% of statements
+ok  	github.com/aguinelo/dcode/internal/version	1.010s	coverage: 100.0% of statements
+ok  	github.com/aguinelo/dcode/scripts	1.584s	coverage: [no statements]
+coverage:  97.4%  github.com/aguinelo/dcode/internal/config
+coverage:  97.8%  github.com/aguinelo/dcode/internal/usage
+coverage: 100.0%  github.com/aguinelo/dcode/internal/protocol
+coverage:  93.5%  github.com/aguinelo/dcode/internal/loop
+coverage:  95.4%  github.com/aguinelo/dcode/internal/provider
+coverage:  96.6%  github.com/aguinelo/dcode/internal/client
+coverage: 100.0%  github.com/aguinelo/dcode/internal/scripted
+coverage:  94.1%  github.com/aguinelo/dcode/internal/tools
+coverage: 100.0%  github.com/aguinelo/dcode/internal/memory
+coverage: 100.0%  github.com/aguinelo/dcode/internal/version
+coverage:  93.2%  github.com/aguinelo/dcode/internal/server
+coverage:  98.3%  github.com/aguinelo/dcode/internal/policy
+coverage:  92.1%  github.com/aguinelo/dcode/internal/behavior
+coverage:  97.8%  github.com/aguinelo/dcode/internal/tui
+coverage:  93.1%  github.com/aguinelo/dcode/internal/session
+coverage:  92.2%  github.com/aguinelo/dcode/internal/contextengine
+coverage: 100.0%  github.com/aguinelo/dcode/internal/textfile
+coverage:  97.1%  github.com/aguinelo/dcode/internal/vcs
+coverage:  95.8%  total (floor 90%)
