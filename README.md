@@ -151,6 +151,8 @@ If your key belongs to no workspace, the API also asks for a workspace id. Set i
 | `/verdict` | Says how the conversation went, or changes what you said |
 | `/lang en`, `/lang pt-BR` | Changes the language of the interface |
 
+Commands are in English in every language of the interface. A command that does not exist stays on the line, with a warning, and does not go to the model.
+
 ## How a turn works
 
 A turn starts with your message and ends when the model answers without asking for a tool. In between there can be many calls to the model.

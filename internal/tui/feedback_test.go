@@ -211,8 +211,9 @@ func TestFeedback_Note(t *testing.T) {
 	s.shows("escreva a nota depois de /note")
 	s.typed("/notebook")
 	s.key(tea.KeyEnter)
-	s.shows("❯ /notebook") // not ours: it waits in the queue as any message
+	s.shows("não há o comando /notebook") // it is not a note
 	s.wrote("a note foi pelo caminho errado")
+	s.m.(*model).input.Reset()
 
 	s.daemon.mu.Lock()
 	s.daemon.feedbackErr = errors.New("disk is full")
@@ -340,4 +341,31 @@ func TestFeedback_WhatWasRecordedHidesNothing(t *testing.T) {
 	s.shows("nota gravada")
 	s.daemon.link(errors.New("gone"))
 	s.shows("Sem conexão")
+}
+
+// A command that does not exist used to go to the model, which cost money.
+func TestCommand_ThatDoesNotExist(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"/veredict", "/veredito", "/nota se perdeu", "/Verdict"} {
+		s := opened(t, nil)
+		s.typed(line)
+		s.key(tea.KeyEnter)
+		name, _ := split(line)
+		s.shows("não há o comando " + name + "; há /lang, /note, /verdict")
+		s.shows("│ ❯ " + line) // so that it can be corrected
+		s.settle()
+		if sent := s.daemon.sent(); len(sent) != 0 {
+			t.Errorf("the model got %q", sent)
+		}
+	}
+}
+
+func TestCommand_APathIsForTheModel(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"/usr/bin/go não abre", "/ sozinha", "/etc/hosts", "/2 do total"} {
+		s := opened(t, nil)
+		s.typed(line)
+		s.key(tea.KeyEnter)
+		s.until("the message goes", func() bool { return slices.Equal(s.daemon.sent(), []string{line}) })
+	}
 }

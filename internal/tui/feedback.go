@@ -2,7 +2,9 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -66,8 +68,11 @@ func (m *model) pressedJudging(key string) tea.Cmd {
 func (m *model) command(text string) (tea.Cmd, bool) {
 	name, rest := split(text)
 	switch {
-	case !isCommand(text):
+	case !looksLikeCommand(text):
 		return nil, false
+	case !isCommand(text): // the line stays, to be corrected
+		m.problem = fmt.Sprintf(m.words.NoCommand, name, strings.Join(commands, ", "))
+		return nil, true
 	case name == "/lang":
 		m.input.Reset()
 		m.speak(rest)
@@ -115,9 +120,20 @@ func split(text string) (name, rest string) {
 	return text, ""
 }
 
+// commands are in English in every language of the interface.
+var commands = []string{"/lang", "/note", "/verdict"}
+
 func isCommand(text string) bool {
 	name, _ := split(text)
-	return name == "/note" || name == "/verdict" || name == "/lang"
+	return slices.Contains(commands, name)
+}
+
+// looksLikeCommand reports whether text starts with a slash and a word. A path
+// such as /usr/bin does not: it is for the model.
+func looksLikeCommand(text string) bool {
+	name, _ := split(text)
+	word, slash := strings.CutPrefix(name, "/")
+	return slash && word != "" && strings.IndexFunc(word, func(r rune) bool { return !unicode.IsLetter(r) && r != '-' }) < 0
 }
 
 func (m *model) tell(msg feedbackMsg, record func(id string) error) tea.Cmd {

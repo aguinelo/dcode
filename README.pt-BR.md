@@ -151,6 +151,8 @@ Se a sua chave não pertence a nenhum workspace, a API pede também o id de um. 
 | `/verdict` | Diz como a conversa terminou, ou muda o que foi dito |
 | `/lang pt-BR`, `/lang en` | Troca o idioma da interface |
 
+Os comandos são em inglês em qualquer idioma da interface. Um comando que não existe fica na linha, com um aviso, e não vai para o modelo.
+
 ## Como funciona um turno
 
 O turno começa na sua mensagem e acaba quando o modelo responde sem pedir ferramenta. No meio pode haver várias chamadas ao modelo.

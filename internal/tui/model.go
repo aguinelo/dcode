@@ -376,7 +376,7 @@ func (m *model) queueToLine() {
 // become part of a note. Then text waits until the line is empty.
 func (m *model) addToLine(text string) {
 	if now := m.input.Value(); strings.TrimSpace(now) != "" {
-		if isCommand(now) || isCommand(text) {
+		if looksLikeCommand(now) || looksLikeCommand(text) {
 			m.parked = append(m.parked, text)
 			return
 		}
