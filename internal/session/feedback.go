@@ -22,6 +22,18 @@ func (s *Session) Judge(v protocol.Verdict) error {
 	return err
 }
 
+// Read returns the events of one recorded session, as ReadAll does.
+func Read(dir, id string) ([]protocol.Event, error) {
+	log, err := readLog(dir, id)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%w: %q", ErrNotFound, id)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return log.Replay(1), nil
+}
+
 // ReadAll returns the events of every session recorded in dir, without
 // changing anything, whether or not a daemon has them open. The records that
 // cannot be read are left out and told in damaged.

@@ -10,19 +10,24 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/aguinelo/dcode/internal/server"
 	"github.com/aguinelo/dcode/internal/session"
 	"github.com/aguinelo/dcode/internal/version"
 )
 
-const usage = `usage: dcode [--scripted] [-c | -r]   open the screen in this directory
+const help = `usage: dcode [--scripted] [-c | -r]   open the screen in this directory
        dcode serve [--scripted] [--socket path] [--approval-timeout time]
+       dcode stats [conversation | --days number]
        dcode --version
 
   -c, --continue   go on with the latest conversation
   -r, --resume     choose a conversation to go on with
   --scripted       answer from a fixed script instead of a model
+
+stats says what the latest conversation of this directory used, cost and how it
+went; or one conversation, by its id; or those of the last days.
 
 The key of the model goes in DCODE_API_KEY. DCODE_MODEL chooses the model.
 `
@@ -40,9 +45,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		switch args[0] {
 		case "serve":
 			return serve(ctx, args[1:], stdout, stderr)
+		case "stats":
+			return stats(args[1:], time.Now(), stdout, stderr)
 		case "--version":
 			if len(args) > 1 {
-				fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", args[1], usage)
+				fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", args[1], help)
 				return 2
 			}
 			fmt.Fprintf(stdout, "dcode %s\n", version.Version)
@@ -63,7 +70,7 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2 // flags already said why
 	}
 	if flags.NArg() > 0 {
-		fmt.Fprintf(stderr, "dcode serve: unknown argument %q\n%s", flags.Arg(0), usage)
+		fmt.Fprintf(stderr, "dcode serve: unknown argument %q\n%s", flags.Arg(0), help)
 		return 2
 	}
 	if *timeout <= 0 {

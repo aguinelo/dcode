@@ -22,7 +22,7 @@ import (
 func screen(ctx context.Context, args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("dcode", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stderr, usage) }
+	flags.Usage = func() { fmt.Fprint(stderr, help) }
 	useScript := flags.Bool("scripted", false, "")
 	var last, choose bool
 	for _, name := range []string{"c", "continue"} {
@@ -37,10 +37,10 @@ func screen(ctx context.Context, args []string, stderr io.Writer) int {
 	start := tui.StartNew
 	switch {
 	case flags.NArg() > 0:
-		fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", flags.Arg(0), usage)
+		fmt.Fprintf(stderr, "dcode: unknown argument %q\n%s", flags.Arg(0), help)
 		return 2
 	case last && choose:
-		fmt.Fprintf(stderr, "dcode: use -c or -r, not both\n%s", usage)
+		fmt.Fprintf(stderr, "dcode: use -c or -r, not both\n%s", help)
 		return 2
 	case last:
 		start = tui.StartLast
