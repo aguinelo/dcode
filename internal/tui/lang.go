@@ -31,7 +31,7 @@ type text struct {
 	HelpNote, HelpVerdict                       string
 	HowDidItGo, Solved, Fixed, Abandoned        string
 	NoVerdict, Judged, JudgedNow                string // Judged and JudgedNow come before a verdict
-	Noted, EmptyNote, NoTalkYet                 string
+	Parked, Noted, EmptyNote, NoTalkYet         string
 	Read, Search, List, Edit, Write, Run        string // a tool's name and what it is doing
 }
 
@@ -68,7 +68,7 @@ var languages = map[string]text{
 		HelpNote:  "Grava o que você escrever depois. O modelo não lê", HelpVerdict: "Diz como a conversa terminou, ou muda o que foi dito",
 		HowDidItGo: "Como terminou esta conversa?", Solved: "resolveu", Fixed: "resolveu com correção", Abandoned: "abandonou",
 		NoVerdict: "outra tecla segue sem responder", Judged: "veredito gravado:", JudgedNow: "agora:",
-		Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
+		Parked: "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
 		Read: "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
 		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando",
 	},
@@ -104,7 +104,7 @@ var languages = map[string]text{
 		HelpNote:  "Records what you write after it. The model does not read it", HelpVerdict: "Says how the conversation went, or changes what was said",
 		HowDidItGo: "How did this conversation go?", Solved: "solved", Fixed: "solved after a fix", Abandoned: "abandoned",
 		NoVerdict: "any other key goes on without answering", Judged: "verdict recorded:", JudgedNow: "now:",
-		Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
+		Parked: "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
 		Read: "Read|Reading", Search: "Search|Searching", List: "List|Listing",
 		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running",
 	},

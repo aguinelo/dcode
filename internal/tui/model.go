@@ -110,6 +110,8 @@ type model struct {
 	queue    []string
 	problem  string // the last thing that went wrong, until the next key
 	done     string // what was just recorded, until the next key
+	doneAt   time.Time
+	parked   []string // text that waits for an empty line
 	notice   string
 	judging  judging
 	quitting bool // ^C was pressed once on an empty line
@@ -202,6 +204,10 @@ func (m *model) open(id string, fresh bool) tea.Cmd {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.handle(msg)
+	if len(m.parked) > 0 && m.input.Value() == "" {
+		m.input.SetValue(m.parked[0])
+		m.parked = m.parked[1:]
+	}
 	m.layout()
 	m.watch()
 	return m, cmd
@@ -313,9 +319,9 @@ func (m *model) streamed(items []streamItem) tea.Cmd {
 		m.talk.apply(item.event)
 		switch item.event.Type {
 		case protocol.EventTurnStarted:
-			m.sending, m.notice, changed = false, "", true
+			m.sending, m.notice, m.judging, changed = false, "", judging{}, true
 		case protocol.EventApprovalRequired:
-			m.pinned, m.help, m.choosing, m.busy = false, false, false, m.opts.Now()
+			m.pinned, m.help, m.choosing, m.judging, m.busy = false, false, false, judging{}, m.opts.Now()
 		case protocol.EventTurnCompleted:
 			m.interrupting, changed = false, true
 			// After a turn that went wrong, what was queued may no longer be
@@ -365,9 +371,15 @@ func (m *model) queueToLine() {
 	}
 }
 
-// addToLine puts text before what the person is writing now.
+// addToLine puts text before what the person is writing now. A command and a
+// message do not mix: the command would reach the model, or the message would
+// become part of a note. Then text waits until the line is empty.
 func (m *model) addToLine(text string) {
 	if now := m.input.Value(); strings.TrimSpace(now) != "" {
+		if isCommand(now) || isCommand(text) {
+			m.parked = append(m.parked, text)
+			return
+		}
 		text += "\n\n" + now
 	}
 	m.input.SetValue(text)

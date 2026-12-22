@@ -67,6 +67,9 @@ Lê os registros sem mudar nada, com o daemon rodando ou não. Num período cont
 chamadas, os turnos e as notas de dentro dele; o veredito é o que a conversa tem
 hoje. A duração soma os turnos que terminaram, com a espera pela pessoa.
 
+Uma chamada feita e sem fim no registro aparece como "em andamento ou perdida": de
+fora não dá para saber se ela ainda roda. Com ela, o custo nunca aparece como exato.
+
 Um registro que não dá para ler é dito na saída de erro e fica fora da soma.
 
 ## 6. Invariantes verificáveis

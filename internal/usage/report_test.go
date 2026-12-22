@@ -58,14 +58,17 @@ func TestWrite_NeverCallsTheUnknownZero(t *testing.T) {
 		want string
 	}{
 		{"no price", start().used("claude-new", 5, 6, 0, 0), "desconhecido: 1 chamada sem preço na tabela"},
-		{"no use", start().lost(m).lost(m), "desconhecido: 2 chamadas não disseram o que usaram"},
-		{"some of each", start().used(m, 250_000, 0, 0, 0).used("claude-new", 5, 6, 0, 0).lost(m),
+		{"no use", start().lost(m).lost(m).end(protocol.ReasonError), "desconhecido: 2 chamadas não disseram o que usaram"},
+		{"some of each", start().used(m, 250_000, 0, 0, 0).used("claude-new", 5, 6, 0, 0).lost(m).end(protocol.ReasonError),
 			"mais de US$ 1,0000: 1 chamada sem preço na tabela, 1 chamada não disse o que usou"},
-		{"no call", start(), "nenhuma chamada a um modelo"},
+		{"running", start().say(), "desconhecido: 1 chamada em andamento ou perdida"},
+		{"running after a paid one", start().used(m, 250_000, 0, 0, 0).add(protocol.EventToolCompleted, protocol.ToolCompleted{}),
+			"mais de US$ 1,0000: 1 chamada em andamento ou perdida"},
+		{"no call", newLog(t, "s", "/w", protocol.ScriptedModel).start("x"), "nenhuma chamada a um modelo"},
 		{"nearly nothing", start().used("claude-haiku-5-5", 1, 0, 0, 0), "menos de US$ 0,0001"},
 		{"much", start().used(m, 0, 61_728_394, 0, 0), "US$ 1.234,5679"},
 	} {
-		got := written(t, "pt-BR", 0, c.log.end(protocol.ReasonDone).read(time.Time{}))
+		got := written(t, "pt-BR", 0, c.log.read(time.Time{}))
 		if !strings.Contains(got, "Custo       "+c.want+"\n") {
 			t.Errorf("%s: no %q in\n%s", c.name, c.want, got)
 		}

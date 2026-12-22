@@ -149,6 +149,9 @@ func (r *report) cost(t Totals) string {
 	if t.Unknown > 0 {
 		missing = append(missing, r.plural(t.Unknown, r.words.NoUse, r.words.NoUses))
 	}
+	if t.Pending > 0 {
+		missing = append(missing, r.plural(t.Pending, r.words.Pending, r.words.Pendings))
+	}
 	if len(missing) == 0 {
 		return r.shortCost(t)
 	}
@@ -156,9 +159,9 @@ func (r *report) cost(t Totals) string {
 }
 
 func (r *report) shortCost(t Totals) string {
-	missing := t.Unpriced + t.Unknown
+	missing := t.Unpriced + t.Unknown + t.Pending
 	switch {
-	case t.Calls == 0:
+	case t.Calls+t.Pending == 0:
 		return r.words.NoCalls
 	case missing > 0 && t.Cost == 0:
 		return r.words.Unknown
@@ -239,14 +242,14 @@ func plain(s string) string {
 }
 
 type words struct {
-	Decimal, Thousands, Day, Date                     string
-	Model, Turns, Calls, Tokens, Cost, Verdict, Notes string
-	In, Unfinished, Use                               string
-	NoPrice, NoPrices, NoUse, NoUses                  string
-	Unknown, MoreThan, LessThan, NoCalls              string
-	Solved, Fixed, Abandoned, NoVerdict               string
-	LastDay, LastDays, Conversation, Conversations    string
-	Prices, None, NonePeriod                          string
+	Decimal, Thousands, Day, Date                       string
+	Model, Turns, Calls, Tokens, Cost, Verdict, Notes   string
+	In, Unfinished, Use                                 string
+	NoPrice, NoPrices, NoUse, NoUses, Pending, Pendings string
+	Unknown, MoreThan, LessThan, NoCalls                string
+	Solved, Fixed, Abandoned, NoVerdict                 string
+	LastDay, LastDays, Conversation, Conversations      string
+	Prices, None, NonePeriod                            string
 }
 
 var portuguese = words{
@@ -255,6 +258,7 @@ var portuguese = words{
 	In: " em ", Unfinished: ", %d sem fim", Use: "%s de entrada, %s de saída, %s lidos do cache, %s gravados no cache",
 	NoPrice: "1 chamada sem preço na tabela", NoPrices: "%s chamadas sem preço na tabela",
 	NoUse: "1 chamada não disse o que usou", NoUses: "%s chamadas não disseram o que usaram",
+	Pending: "1 chamada em andamento ou perdida", Pendings: "%s chamadas em andamento ou perdidas",
 	Unknown: "desconhecido", MoreThan: "mais de ", LessThan: "menos de ", NoCalls: "nenhuma chamada a um modelo",
 	Solved: "resolveu", Fixed: "resolveu com correção", Abandoned: "abandonou", NoVerdict: "sem veredito",
 	LastDay: "Último dia", LastDays: "Últimos %s dias", Conversation: "1 conversa", Conversations: "%s conversas",
@@ -267,6 +271,7 @@ var english = words{
 	In: " in ", Unfinished: ", %d with no end", Use: "%s input, %s output, %s read from the cache, %s written to the cache",
 	NoPrice: "1 call has no price in the table", NoPrices: "%s calls have no price in the table",
 	NoUse: "1 call did not say what it used", NoUses: "%s calls did not say what they used",
+	Pending: "1 call running or lost", Pendings: "%s calls running or lost",
 	Unknown: "unknown", MoreThan: "more than ", LessThan: "less than ", NoCalls: "no call to a model",
 	Solved: "solved", Fixed: "solved after a fix", Abandoned: "abandoned", NoVerdict: "no verdict",
 	LastDay: "Last day", LastDays: "Last %s days", Conversation: "1 conversation", Conversations: "%s conversations",

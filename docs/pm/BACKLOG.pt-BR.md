@@ -15,7 +15,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T07 | Laço do agente | agent-loop | T02, T03, T04, T06 | done |
 | T08 | Configuração: modelo e credencial | configuration | T03 | done |
 | T09 | TUI mínima | client-tui | T02 | done |
-| T10 | Medição de uso | usage-measurement | T07, T09 | doing |
+| T10 | Medição de uso | usage-measurement | T07, T09 | done |
 | T11 | Aceite da v0 | — | T07 a T10 | todo |
 | T12 | Sandbox e política | sandbox-policy | T11 | todo |
 

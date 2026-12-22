@@ -16,6 +16,7 @@ type Totals struct {
 	Duration   time.Duration
 	Calls      int
 	Unknown    int // calls whose use nobody told
+	Pending    int // calls made and not ended in the record: they run now, or were lost
 	Unpriced   int // calls of a model with no known price
 	Tokens     protocol.Usage
 	Cost       Nano // of the other calls
@@ -27,6 +28,7 @@ func (t *Totals) add(o Totals) {
 	t.Duration += o.Duration
 	t.Calls += o.Calls
 	t.Unknown += o.Unknown
+	t.Pending += o.Pending
 	t.Unpriced += o.Unpriced
 	t.Tokens.InputTokens += o.Tokens.InputTokens
 	t.Tokens.OutputTokens += o.Tokens.OutputTokens
@@ -63,6 +65,9 @@ func Read(events []protocol.Event, since time.Time) (Conversation, error) {
 	if r.running && r.counts {
 		r.c.Unfinished++
 	}
+	if r.running && r.asking && r.model != protocol.ScriptedModel && !r.c.LastActivity.Before(since) {
+		r.c.Pending++
+	}
 	if len(r.c.Models) == 0 && r.model != "" {
 		r.c.Models = []string{r.model}
 	}
@@ -78,6 +83,7 @@ type reading struct {
 	counts  bool // the turn started in the period
 	started time.Time
 	asking  bool            // a model call was made and its use is not recorded yet
+	told    bool            // the call of the message being written has its record
 	open    map[string]bool // tool calls with no result
 }
 
@@ -100,6 +106,7 @@ func (r *reading) add(e protocol.Event) error {
 			r.c.Title = p.Text
 		}
 		r.running, r.counts, r.started, r.asking = true, !e.At.Before(r.since), e.At, true
+		r.told = false
 		clear(r.open)
 		if r.counts {
 			r.c.Turns++
@@ -111,20 +118,24 @@ func (r *reading) add(e protocol.Event) error {
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
 			return err
 		}
-		r.asking = false
+		r.told = true
+		r.asking = p.Usage == nil // a call that failed can be made again at once
 		if !e.At.Before(r.since) {
 			r.called(p)
 		}
 	case protocol.EventMessageEnded:
-		if !e.At.Before(r.since) {
+		if !r.told && !e.At.Before(r.since) {
+			r.asking = true
 			r.lost() // a record from before dcode wrote down what calls used
 		}
+		r.asking, r.told = false, false
 	case protocol.EventToolRequested:
 		var p protocol.ToolRequested
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
 			return err
 		}
 		r.open[p.ToolCallID] = true
+		r.asking = false
 	case protocol.EventToolCompleted:
 		var p protocol.ToolCompleted
 		if err := json.Unmarshal(e.Payload, &p); err != nil {

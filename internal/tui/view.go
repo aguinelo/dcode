@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -13,6 +14,7 @@ import (
 const (
 	boxSides    = 6 // columns the input box takes besides the text
 	shownQueued = 3
+	doneShown   = 3 * time.Second // over a running turn
 )
 
 func (m *model) margin() int {
@@ -169,10 +171,17 @@ func (m *model) queueLines() []string {
 		if i == 0 {
 			hint = m.words.QueueHint
 		}
-		room := m.inner() - 2 - ansi.StringWidth(hint) - 2
-		lines = append(lines, m.opts.Look.paint(dim, spread(m.marks.Prompt+" "+m.shorten(oneLine(text), false, room), hint, m.inner())))
+		lines = append(lines, m.waitingLine(text, hint))
+	}
+	if len(m.parked) > 0 {
+		lines = append(lines, m.waitingLine(strings.Join(m.parked, " "), m.words.Parked))
 	}
 	return lines
+}
+
+func (m *model) waitingLine(text, hint string) string {
+	room := m.inner() - 2 - ansi.StringWidth(hint) - 2
+	return m.opts.Look.paint(dim, spread(m.marks.Prompt+" "+m.shorten(oneLine(text), false, room), hint, m.inner()))
 }
 
 // activity is the line that says what is happening now. It is there even when
@@ -194,10 +203,10 @@ func (m *model) activity() string {
 		left = "  " + m.words.QuitAgain
 	case m.problem != "":
 		left = look.paint(bad, m.marks.Fail+" "+m.shorten(oneLine(m.problem), false, room))
-	case m.done != "":
-		left = look.paint(good, m.marks.Done) + " " + m.done
 	case m.link != nil:
 		left = look.paint(bad, m.marks.Fail+" "+m.words.Disconnected)
+	case m.done != "" && (!m.talk.running || m.opts.Now().Sub(m.doneAt) < doneShown):
+		left = look.paint(good, m.marks.Done) + " " + m.done
 	case m.talk.running:
 		doing, target := m.words.Working, ""
 		if m.talk.asking() != nil {

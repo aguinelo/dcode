@@ -142,6 +142,7 @@ func TestRead_ATurnTheDaemonLeft(t *testing.T) {
 	}{
 		{"while answering", func(l *log) *log { return l.say() }, 1},
 		{"before the answer", func(l *log) *log { return l }, 1},
+		{"while trying again", func(l *log) *log { return l.lost(model) }, 2},
 		{"while a tool ran", func(l *log) *log { return l.used(model, 1, 1, 0, 0).add(protocol.EventToolRequested, call) }, 0},
 		{"after the tool", func(l *log) *log {
 			return l.used(model, 1, 1, 0, 0).add(protocol.EventToolRequested, call).add(protocol.EventToolCompleted, result)
@@ -149,13 +150,18 @@ func TestRead_ATurnTheDaemonLeft(t *testing.T) {
 	} {
 		l := c.do(newLog(t, "s", "/w", model).start("x"))
 		stopped := l.at.Add(-time.Second)
-		if got := l.read(time.Time{}); got.Unfinished != 1 || got.Unknown != 0 {
+		if got := l.read(time.Time{}); got.Unfinished != 1 || got.Pending > 1 || got.Unknown+got.Pending != c.unknown {
 			t.Errorf("%s, not opened again: %+v", c.name, got.Totals)
 		}
 		got := l.wait(48 * time.Hour).end(protocol.ReasonDaemonRestart).read(time.Time{})
 		if got.Unknown != c.unknown || got.Unfinished != 0 || got.Duration != stopped.Sub(clock.Add(time.Second)) {
 			t.Errorf("%s: %+v", c.name, got.Totals)
 		}
+	}
+	// An answer whose use was not told is one call, not two.
+	if got := newLog(t, "s", "/w", model).start("x").say().lost(model).add(protocol.EventToolRequested, call).
+		add(protocol.EventMessageEnded, protocol.MessageEnded{}).read(time.Time{}); got.Unknown != 1 || got.Pending != 0 {
+		t.Errorf("one call: %+v", got.Totals)
 	}
 	if got := newLog(t, "s", "/w", protocol.ScriptedModel).start("x").say().end(protocol.ReasonDaemonRestart).read(time.Time{}); got.Calls != 0 {
 		t.Errorf("a script calls no model: %+v", got.Totals)

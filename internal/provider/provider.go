@@ -163,13 +163,14 @@ func (p *Provider) Stream(ctx context.Context, req Request) (<-chan StreamEvent,
 		ctx, cancel := context.WithCancel(ctx) // ends the transport whichever way this returns
 		defer cancel()
 		p.pump(ctx, wire, func(events ...StreamEvent) bool {
+			used := spent(events)
 			for _, e := range events {
 				select {
 				case out <- e:
 				case <-ctx.Done():
 					// Whoever still reads learns why it ended.
 					select {
-					case out <- StreamEvent{Type: EventError, Err: newError(ErrClassCanceled, "the call was canceled")}:
+					case out <- StreamEvent{Type: EventError, Usage: used, Err: newError(ErrClassCanceled, "the call was canceled")}:
 					case <-time.After(time.Second):
 					}
 					return false
@@ -190,7 +191,9 @@ func (p *Provider) pump(ctx context.Context, wire WireRequest, send func(...Stre
 	decoder := p.family.NewDecoder()
 	for frame := range frames {
 		if frame.Err != nil {
-			send(failure(ctx, frame.Err))
+			failed := failure(ctx, frame.Err)
+			failed.Usage = spent(decoder.Close())
+			send(failed)
 			return
 		}
 		if frame.Done {
@@ -198,7 +201,9 @@ func (p *Provider) pump(ctx context.Context, wire WireRequest, send func(...Stre
 		}
 		events, err := decoder.Decode(frame)
 		if err != nil {
-			send(failure(ctx, newError(ErrClassProvider, "read the answer: %v", err)))
+			failed := failure(ctx, newError(ErrClassProvider, "read the answer: %v", err))
+			failed.Usage = spent(decoder.Close())
+			send(failed)
 			return
 		}
 		if !send(events...) {
@@ -206,6 +211,16 @@ func (p *Provider) pump(ctx context.Context, wire WireRequest, send func(...Stre
 		}
 	}
 	send(decoder.Close()...)
+}
+
+// spent returns the count that came with events, or nil.
+func spent(events []StreamEvent) *Usage {
+	for _, e := range events {
+		if e.Usage != nil {
+			return e.Usage
+		}
+	}
+	return nil
 }
 
 func failure(ctx context.Context, err error) StreamEvent {

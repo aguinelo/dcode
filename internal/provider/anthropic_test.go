@@ -132,6 +132,19 @@ func TestAnthropicConnectionThatBreaks(t *testing.T) {
 	}
 }
 
+// What the provider already said it used is not lost with the connection.
+func TestAnthropicBreaksAfterTheCount(t *testing.T) {
+	p := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, sse(opening+strings.Split(ending("end_turn"), "\n")[0]))
+		w.(http.Flusher).Flush()
+		panic(http.ErrAbortHandler)
+	})
+	all := stream(t, t.Context(), p)
+	if last := all[len(all)-1]; last.Type != EventError || last.Usage == nil || last.Usage.OutputTokens != 42 {
+		t.Errorf("got %+v", last)
+	}
+}
+
 func TestAnthropicUnreachable(t *testing.T) {
 	server := httptest.NewServer(nil)
 	server.Close()

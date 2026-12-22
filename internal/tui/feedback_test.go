@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -189,4 +190,108 @@ func TestFeedback_BeforeThereIsAConversation(t *testing.T) {
 		s.shows("│ ❯ " + command)
 		s.m.(*model).input.Reset()
 	}
+}
+
+// A key meant for a question about a command must never answer another one.
+func TestFeedback_ATurnClosesTheQuestion(t *testing.T) {
+	t.Parallel()
+	s := edited(t)
+	s.typed("/verdict")
+	s.key(tea.KeyEnter)
+	s.shows(howDidItGo)
+	startTurn(s.daemon, "a", "de outra tela")
+	s.until("the turn runs", func() bool { return s.m.(*model).talk.running })
+	s.lacks(howDidItGo)
+
+	s = edited(t)
+	s.typed("mais uma")
+	s.key(tea.KeyEnter)
+	if !s.m.(*model).sending {
+		t.Fatal("the turn is not on its way")
+	}
+	s.ctrl('d')
+	s.lacks(howDidItGo)
+	s.until("it quits", func() bool { return s.quit })
+}
+
+func TestFeedback_ANoteNeverMixesWithAMessage(t *testing.T) {
+	t.Parallel()
+	s := opened(t, nil)
+	startTurn(s.daemon, "a", "outra")
+	s.shows("Trabalhando")
+	s.typed("conserta X")
+	s.key(tea.KeyEnter)
+	s.typed("/note se perdeu")
+	endTurn(s.daemon, "a", protocol.ReasonInterrupted)
+	s.shows("volta quando a linha esvaziar")
+	s.shows("│ ❯ /note se perdeu")
+	s.key(tea.KeyEnter)
+	s.wrote("a note se perdeu")
+	s.shows("│ ❯ conserta X")
+	if sent := s.daemon.sent(); len(sent) != 0 {
+		t.Errorf("the model got %q", sent)
+	}
+
+	// A note that failed does not swallow what was typed meanwhile.
+	s = opened(t, nil)
+	s.daemon.feedbackErr = errors.New("disk is full")
+	s.typed("/note perdida")
+	_, failed := s.m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	s.typed("conserta Y")
+	s.send(failed())
+	s.shows("disk is full")
+	s.key(tea.KeyEnter)
+	s.until("only the message goes", func() bool { return slices.Equal(s.daemon.sent(), []string{"conserta Y"}) })
+	s.shows("│ ❯ /note perdida")
+}
+
+func TestFeedback_ALateAnswer(t *testing.T) {
+	t.Parallel()
+	s := edited(t)
+	conversation(s.daemon, "b")
+	s.daemon.feedbackErr = errors.New("disk is full")
+	s.typed("/note perdida")
+	_, note := s.m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	s.daemon.feedbackErr = nil
+	s.ctrl('d')
+	s.shows(howDidItGo)
+	_, verdict := s.m.Update(tea.KeyPressMsg{Code: '1', Text: "1"})
+	s.run(s.m.(*model).open("b", false))
+	s.until("the other opens", func() bool { return s.m.(*model).talk.session.ID == "b" })
+	s.send(verdict())
+	s.settle()
+	if s.quit {
+		t.Error("it quit from a conversation opened later")
+	}
+	s.daemon.feedbackErr = errors.New("disk is full")
+	s.send(note())
+	s.shows("│ ❯ /note perdida")
+}
+
+func TestFeedback_VerdictWithAWordIsStillOurs(t *testing.T) {
+	t.Parallel()
+	s := opened(t, nil)
+	s.typed("/verdict solved")
+	s.key(tea.KeyEnter)
+	s.shows(howDidItGo)
+	if sent := s.daemon.sent(); len(sent) != 0 {
+		t.Errorf("the model got %q", sent)
+	}
+}
+
+func TestFeedback_WhatWasRecordedHidesNothing(t *testing.T) {
+	t.Parallel()
+	now := clock
+	s := opened(t, func(o *Options) { o.Now = func() time.Time { return now } })
+	startTurn(s.daemon, "a", "outra")
+	s.shows("Trabalhando")
+	s.typed("/note x")
+	s.key(tea.KeyEnter)
+	s.shows("nota gravada")
+	now = now.Add(5 * time.Second)
+	s.shows("Trabalhando")
+	now = now.Add(-5 * time.Second)
+	s.shows("nota gravada")
+	s.daemon.link(errors.New("gone"))
+	s.shows("Sem conexão")
 }

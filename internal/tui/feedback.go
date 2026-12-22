@@ -26,7 +26,7 @@ type feedbackMsg struct {
 // leave does what takes the person away from the conversation. If a file was
 // changed and nobody said how it went, it asks first.
 func (m *model) leave(then func() tea.Cmd) tea.Cmd {
-	if !m.talk.changed || m.talk.running || m.follow == nil || m.link != nil {
+	if !m.talk.changed || m.talk.running || m.sending || m.follow == nil || m.link != nil {
 		return then()
 	}
 	m.help, m.choosing = false, false
@@ -45,10 +45,10 @@ func (m *model) pressedJudging(key string) tea.Cmd {
 		if key != fmt.Sprint(i+1) {
 			continue
 		}
-		changed := m.talk.changed
+		changed, id := m.talk.changed, m.talk.session.ID
 		m.talk.changed = false // so that leaving again does not ask again
 		return m.tell(feedbackMsg{
-			done: m.words.Judged + " " + m.words.verdict(v), then: then, undo: func() { m.talk.changed = changed },
+			done: m.words.Judged + " " + m.words.verdict(v), then: then, undo: func() { m.talk.changed = m.talk.changed || changed && m.talk.session.ID == id },
 		}, func(id string) error { return m.opts.Daemon.Judge(m.ctx, id, v) })
 	}
 	if then == nil {
@@ -60,12 +60,9 @@ func (m *model) pressedJudging(key string) tea.Cmd {
 // command does what a line that is for dcode says. It reports false for a line
 // that is for the model.
 func (m *model) command(text string) (tea.Cmd, bool) {
-	name, rest := text, ""
-	if i := strings.IndexAny(text, " \t\n"); i >= 0 {
-		name, rest = text[:i], strings.TrimSpace(text[i:])
-	}
+	name, rest := split(text)
 	switch {
-	case name != "/note" && (name != "/verdict" || rest != ""):
+	case !isCommand(text):
 		return nil, false
 	case m.talk.session.ID == "":
 		m.problem = m.words.NoTalkYet
@@ -84,6 +81,19 @@ func (m *model) command(text string) (tea.Cmd, bool) {
 		func(id string) error { return m.opts.Daemon.Note(m.ctx, id, rest) }), true
 }
 
+func split(text string) (name, rest string) {
+	text = strings.TrimSpace(text)
+	if i := strings.IndexAny(text, " \t\n"); i >= 0 {
+		return text[:i], strings.TrimSpace(text[i:])
+	}
+	return text, ""
+}
+
+func isCommand(text string) bool {
+	name, _ := split(text)
+	return name == "/note" || name == "/verdict"
+}
+
 func (m *model) tell(msg feedbackMsg, record func(id string) error) tea.Cmd {
 	msg.follow = m.follow
 	id := m.talk.session.ID
@@ -97,13 +107,11 @@ func (m *model) told(msg feedbackMsg) tea.Cmd {
 	switch {
 	case msg.err != nil:
 		m.problem = msg.err.Error()
-		if msg.follow == m.follow {
-			msg.undo()
-		}
-	case msg.then != nil:
+		msg.undo()
+	case msg.then == nil:
+		m.done, m.doneAt = msg.done, m.opts.Now()
+	case msg.follow == m.follow: // or the person has gone elsewhere already
 		return msg.then()
-	default:
-		m.done = msg.done
 	}
 	return nil
 }
