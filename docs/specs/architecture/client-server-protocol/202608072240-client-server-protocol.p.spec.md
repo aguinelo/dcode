@@ -296,6 +296,7 @@ a grade sabem que uma conversa pertence a um loop sem ler outro fluxo.
 | `session.compacted` | `{"from_seq":uint64,"to_seq":uint64}` | compactação de contexto (ADR-03) |
 | `session.mode_changed` | `{"previous":string?,"mode":string,"sandbox_mode":string}` | modo comportamental trocado; `previous` vazio quando não havia de onde vir. `sandbox_mode` é a metade técnica que a troca instalou — carregada, e não derivada pelo cliente, porque a tabela do §2.1 de `sandbox-policy` tem uma casa só |
 | `done.checked` | `{"turn_id":string,"cycle":int,"met":[string]?,"unmet":[string]?,"unavailable":[string]?,"moved":string,"stall":int,"stall_limit":int,"undone":[string]?,"touched_protected":[string]?}` | cada conferência da definição de pronto dentro de um turno (`agent-loop` RN-10); `cycle` conta de 1 dentro do turno; `moved` é `first`, `forward`, `stalled` ou `backward`; `stall` é o contador de conferências sem avanço contra `stall_limit`; `undone`, os arquivos que o laço devolveu numa conferência que quebrou critério. Nomes, nunca contagem de testes. Turno que não escreveu nada não confere e não emite |
+| `model.called`, `session.note`, `session.verdict` | `usage-measurement` .p §1 | uso de uma chamada ao modelo, nota e veredito da pessoa |
 | `session.error` | `Error` | falha não atribuível a um turno |
 
 Os eventos da orquestradora — `child.started`, `child.state`, `child.completed`, `review.verdict`,

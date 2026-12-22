@@ -2,7 +2,7 @@
 
 **Família:** `usage-measurement`
 **Data:** 2026-12-22
-**Estado:** `.r`, **proposta**. Espera a aprovação do Aguinelo. Sem `.p`, sem código.
+**Estado:** `.r` aprovado pelo Aguinelo em 22/12/2026. Os nomes estão no `.p`.
 
 ---
 

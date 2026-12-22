@@ -4,10 +4,9 @@ Cada fase é um loop: repete o mesmo ciclo até os critérios de saída ficarem
 verdes. O [plano](PLAN.pt-BR.md) diz o porquê, o [backlog](BACKLOG.pt-BR.md)
 detalha as tarefas, e este arquivo diz a ordem e quando cada fase acaba.
 
-**Fase atual:** 2, 3 e 4, num loop só, com o código pronto. Falta a chamada real
-ao modelo, que depende da chave, e o aceite do Aguinelo. A fase 0 foi aceita em
-21/12/2026 e a fase 1 em 22/12/2026. O que o código faz diferente das specs está
-nas [propostas](PROPOSTAS.pt-BR.md).
+**Fase atual:** 5, uso diário. As fases 2 a 4 têm o código pronto e as mudanças de
+spec aprovadas em 22/12/2026; falta nelas a chamada real ao modelo, que depende da
+chave. A fase 0 foi aceita em 21/12/2026 e a fase 1 em 22/12/2026.
 
 O trabalho anda em loops de cerca de uma hora. Cada um abre com a revisão do
 anterior: o que não ficou bom entra como correção.
