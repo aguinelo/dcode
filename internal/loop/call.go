@@ -42,6 +42,11 @@ func (r *run) runAll(ctx context.Context, calls []contextengine.ToolCall) error 
 		}); err != nil {
 			return err
 		}
+		if own := r.checks.fresh; own != nil && own.Passed {
+			if err := r.passed(*own); err != nil {
+				return err
+			}
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -65,30 +70,46 @@ func (r *run) call(ctx context.Context, c contextengine.ToolCall) (tools.Result,
 	if err != nil {
 		return tools.Failed(err), nil
 	}
-	switch verdict := policy.Evaluate(request); verdict.Decision {
-	case policy.DecisionAllow:
-	case policy.DecisionEscalate:
-		allowed, expired, err := r.turn.Ask(ctx, protocol.ApprovalRequest{
-			ToolCallID: c.ID, Tool: c.Name, Command: request.Command, BoundaryCrossed: protocol.BoundaryCommand,
-		})
-		switch {
-		case err != nil:
-			return tools.Result{}, err
-		case ctx.Err() != nil:
-			return refusal(notRun), nil
-		case expired:
-			return denied("Nobody answered in time, so the command did not run"), nil
-		case !allowed:
-			return denied("The person did not allow this command, so it did not run"), nil
-		}
-	default:
-		return denied(verdict.Reason), nil
+	no, err := r.permit(ctx, c.ID, request)
+	if err != nil {
+		return tools.Result{}, err
 	}
-	result, err := tool.Execute(ctx, c.Input, r.state)
+	if no != nil {
+		return *no, nil
+	}
+	result, err := r.watched(ctx, tool, c.Input)
 	if err != nil {
 		return tools.Failed(err), nil
 	}
 	return result, nil
+}
+
+// permit takes a request through the policy, and to the person if the policy
+// says so. It returns nil if it can run, or the result that says why not. The
+// check of the project is a request of no call.
+func (r *run) permit(ctx context.Context, callID string, request policy.Request) (*tools.Result, error) {
+	no := func(result tools.Result) (*tools.Result, error) { return &result, nil }
+	verdict := policy.Evaluate(request)
+	switch verdict.Decision {
+	case policy.DecisionAllow:
+		return nil, nil
+	case policy.DecisionEscalate:
+		allowed, expired, err := r.turn.Ask(ctx, protocol.ApprovalRequest{
+			ToolCallID: callID, Tool: request.Tool, Command: request.Command, BoundaryCrossed: protocol.BoundaryCommand,
+		})
+		switch {
+		case err != nil:
+			return nil, err
+		case ctx.Err() != nil:
+			return no(refusal(notRun))
+		case expired:
+			return no(denied("Nobody answered in time, so the command did not run"))
+		case !allowed:
+			return no(denied("The person did not allow this command, so it did not run"))
+		}
+		return nil, nil
+	}
+	return no(denied(verdict.Reason))
 }
 
 func (r *run) find(name string) tools.Tool {

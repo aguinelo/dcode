@@ -35,6 +35,7 @@ type Provider interface {
 type Limits struct {
 	MaxIterations     int // model calls in a turn; zero is what the model's family sets
 	MaxIdenticalCalls int // in a row; zero is 5
+	MaxStallCycles    int // failed checks in a row, after the first; zero is 2
 }
 
 // Config says how an Engine works.
@@ -50,6 +51,11 @@ type Config struct {
 	// MemoryEntries is how many notes of earlier sessions a new one starts
 	// with, at most. Zero turns memory off, the tool that takes notes too.
 	MemoryEntries int
+
+	// Check makes a turn that changed files end only after Criterion was
+	// checked. Without a command, it ends saying that nothing was.
+	Check     bool
+	Criterion Criterion
 }
 
 // Engine runs the turns of every session.
@@ -74,6 +80,9 @@ func New(cfg Config) (*Engine, error) {
 	if cfg.Limits.MaxIdenticalCalls == 0 {
 		cfg.Limits.MaxIdenticalCalls = 5
 	}
+	if cfg.Limits.MaxStallCycles == 0 {
+		cfg.Limits.MaxStallCycles = 2
+	}
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
@@ -96,6 +105,9 @@ func (e *Engine) Run(ctx context.Context, turn session.Turn, emit session.Emit) 
 	}
 	for range e.cfg.Limits.MaxIterations {
 		more, err := r.step(ctx)
+		if err == nil && !more {
+			more, err = r.check(ctx)
+		}
 		if err != nil || !more {
 			return err
 		}
@@ -120,6 +132,7 @@ type run struct {
 	tools  []tools.Tool
 	state  *tools.State
 	made   []contextengine.ToolCall // the calls of this turn
+	checks checking
 }
 
 // step makes one model call and does what it asks for. It reports whether the

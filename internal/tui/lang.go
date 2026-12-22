@@ -36,6 +36,8 @@ type text struct {
 	Parked, Noted, EmptyNote, NoTalkYet         string
 	HelpLang, LangNow, NoLang                   string // LangNow takes a language; NoLang what was typed and the languages
 	MenuHint, NoCommand                         string // NoCommand takes what was typed and the commands
+	StillFails, NotChecked, NoCheck, Verified   string
+	Verify                                      string
 	Read, Search, List, Edit, Write, Run, Learn string // a tool's name and what it is doing
 }
 
@@ -76,7 +78,11 @@ var languages = map[string]text{
 		MenuHint: "↑↓ escolhe   Tab completa   Enter usa   Esc fecha", NoCommand: "não há o comando %s; há %s",
 		Parked: "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
 		Read: "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
-		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando", Learn: "Anotar|Anotando",
+		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando", Learn: "Anotar|Anotando", Verify: "Conferir|Conferindo",
+		StillFails: "a verificação do projeto ainda falha; o trabalho não terminou",
+		NotChecked: "os arquivos mudaram, e a verificação do projeto não rodou",
+		NoCheck:    "os arquivos mudaram, e nada foi verificado; diga em DCODE_VERIFY_COMMAND qual comando verifica o projeto",
+		Verified:   "verificado",
 	},
 	"en": {
 		Decimal: ".",
@@ -114,7 +120,11 @@ var languages = map[string]text{
 		MenuHint: "↑↓ choose   Tab completes   Enter uses   Esc closes", NoCommand: "there is no command %s; there are %s",
 		Parked: "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
 		Read: "Read|Reading", Search: "Search|Searching", List: "List|Listing",
-		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running", Learn: "Note|Noting",
+		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running", Learn: "Note|Noting", Verify: "Check|Checking",
+		StillFails: "the check of the project still fails; the work is not done",
+		NotChecked: "files changed, and the check of the project did not run",
+		NoCheck:    "files changed, and nothing was checked; say in DCODE_VERIFY_COMMAND which command checks the project",
+		Verified:   "checked",
 	},
 }
 
@@ -169,7 +179,7 @@ func words(lang string, ascii bool) text {
 // runs. A tool this client does not know keeps its own name.
 func (t text) tool(name string) (label, doing string) {
 	known := map[string]string{
-		"read": t.Read, "grep": t.Search, "glob": t.List, "edit": t.Edit, "write": t.Write, "bash": t.Run, "remember": t.Learn,
+		"read": t.Read, "grep": t.Search, "glob": t.List, "edit": t.Edit, "write": t.Write, "bash": t.Run, "remember": t.Learn, verifyTool: t.Verify,
 	}
 	if label, doing, ok := strings.Cut(known[name], "|"); ok {
 		return label, doing

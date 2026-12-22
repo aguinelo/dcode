@@ -117,6 +117,7 @@ func TestFoldRefusesABrokenLog(t *testing.T) {
 		"payload":              `{"type":"turn.started","payload":3}`,
 		"result without call":  `{"type":"tool.completed","payload":{"tool_call_id":"x"}}`,
 		"two results":          `{"type":"turn.started","payload":{"text":"a"}}` + "\n" + `{"type":"tool.requested","payload":{"tool_call_id":"x"}}` + "\n" + `{"type":"tool.completed","payload":{"tool_call_id":"x"}}` + "\n" + `{"type":"tool.completed","payload":{"tool_call_id":"x"}}`,
+		"check":                `{"type":"done.checked","payload":3}`,
 		"two session contexts": `{"type":"session.context","payload":{}}` + "\n" + `{"type":"session.context","payload":{}}`,
 	} {
 		if s, err := Fold(events(t, log)); err == nil {
@@ -147,5 +148,26 @@ func TestAssembleDoesNotShareTheHistory(t *testing.T) {
 	got[1].Text = "changed"
 	if s.History[0].Text != "a" {
 		t.Error("changing the result changed the session")
+	}
+}
+
+func TestAReminderComesAfterTheAnswerItIsAbout(t *testing.T) {
+	s, err := Fold(events(t, `{"type":"turn.started","payload":{"text":"a"}}
+{"type":"message.delta","payload":{"text":"done"}}
+{"type":"message.ended","payload":{}}
+{"type":"done.checked","payload":{"unmet":["make check"],"reminder":"it fails"}}
+{"type":"message.delta","payload":{"text":"fixed"}}
+{"type":"message.ended","payload":{}}
+{"type":"done.checked","payload":{"met":["make check"]}}
+{"type":"turn.completed","payload":{"reason":"done"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range s.History {
+		got = append(got, string(m.Role)+" "+m.Text)
+	}
+	if want := "user a|assistant done|user it fails|assistant fixed"; strings.Join(got, "|") != want {
+		t.Errorf("got %q", got)
 	}
 }

@@ -327,7 +327,7 @@ func (m *model) streamed(items []streamItem) tea.Cmd {
 			m.interrupting, changed = false, true
 			// After a turn that went wrong, what was queued may no longer be
 			// what the person wants to say.
-			if m.talk.reason != protocol.ReasonDone {
+			if !wentWell(m.talk.reason) {
 				m.queueToLine()
 			}
 		}

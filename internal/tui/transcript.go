@@ -39,6 +39,10 @@ type entry struct {
 	path             bool // target is a path
 	cut              bool
 
+	// Of fromPerson: the project was checked after the last change, and it
+	// passed. Of fromModel: a summary shows it, though it is not the last.
+	verified, keep bool
+
 	// Of a question, with id and text, the command. It is done once answered,
 	// and ok if the answer was yes.
 	expires time.Time
@@ -62,6 +66,8 @@ type transcript struct {
 	running bool
 	started time.Time // of the last turn
 	reason  string    // how the last turn ended
+	parted  bool      // what the model says next is another message
+	unset   bool      // the last check had no command to run
 	changed bool      // a file was changed and nobody has said yet how it went
 	verdict protocol.Verdict
 }
@@ -88,12 +94,13 @@ func (t *transcript) fold(e protocol.Event) error {
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
 			return err
 		}
-		if n := len(t.entries); n > 0 && t.entries[n-1].kind == fromModel {
+		if n := len(t.entries); n > 0 && t.entries[n-1].kind == fromModel && !t.parted {
 			last := &t.entries[n-1]
 			last.text += clean(p.Text)
 			last.drawn = drawn{}
 			return nil
 		}
+		t.parted = false
 		t.entries = append(t.entries, entry{kind: fromModel, text: clean(p.Text)})
 	case protocol.EventToolRequested:
 		var p protocol.ToolRequested
@@ -122,6 +129,9 @@ func (t *transcript) fold(e protocol.Event) error {
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
 			return err
 		}
+		if p.ToolCallID == "" { // the check of the project, which the model did not ask for
+			t.entries = append(t.entries, entry{kind: toolCall, tool: verifyTool, target: oneLine(p.Command), started: e.At})
+		}
 		t.entries = append(t.entries, entry{kind: question, id: p.ApprovalID, text: p.Command, expires: p.ExpiresAt})
 	case protocol.EventApprovalResolved:
 		var p protocol.ApprovalResolved
@@ -136,6 +146,12 @@ func (t *transcript) fold(e protocol.Event) error {
 			}
 		}
 		return fmt.Errorf("no question %q", p.ApprovalID)
+	case protocol.EventDoneChecked:
+		var p protocol.DoneChecked
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.checked(p, e.At)
 	case protocol.EventSessionVerdict:
 		var p protocol.VerdictGiven
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
@@ -156,15 +172,46 @@ func (t *transcript) fold(e protocol.Event) error {
 		t.running, t.reason = false, p.Reason
 		for i := len(t.entries) - 1; i >= 0; i-- {
 			if turn := &t.entries[i]; turn.kind == fromPerson {
-				turn.done, turn.ok, turn.ended = true, p.Reason == protocol.ReasonDone, e.At
+				turn.done, turn.ok, turn.ended = true, wentWell(p.Reason), e.At
 				break
 			}
 		}
 		if p.Reason != protocol.ReasonDone && p.Reason != protocol.ReasonError {
-			t.entries = append(t.entries, entry{kind: ending, text: p.Reason})
+			t.entries = append(t.entries, entry{kind: ending, text: p.Reason, ok: p.Reason == protocol.ReasonUnverified && t.unset})
 		}
 	}
 	return nil // a type this client does not know changes nothing it shows
+}
+
+// verifyTool stands for the check of the project, which is no tool of the model.
+const verifyTool = "verify"
+
+// checked notes how a check of the project went. Its line is there if dcode ran
+// it; if the model did, the line of its call says it.
+func (t *transcript) checked(p protocol.DoneChecked, at time.Time) {
+	t.parted = true
+	t.unset = len(p.Met)+len(p.Unmet)+len(p.Unavailable) == 0
+	said := false
+	for i := len(t.entries) - 1; i >= 0; i-- {
+		switch c := &t.entries[i]; {
+		case c.kind == toolCall && c.tool == verifyTool && !c.done:
+			c.done, c.ok, c.cut, c.ended = true, len(p.Met) > 0, p.Truncated, at
+			c.text = strings.TrimRight(clean(p.Output), "\n")
+		case c.kind == fromModel && !said:
+			// What was done is in this answer; the next only says what was
+			// not checked.
+			said, c.keep = true, len(p.Met)+len(p.Unmet) == 0
+		case c.kind == fromPerson:
+			c.verified = len(p.Met) > 0
+			return
+		}
+	}
+}
+
+// wentWell reports whether a turn did what it was going to do. Work that nobody
+// checked is not a failure, and the screen says that it was not checked.
+func wentWell(reason string) bool {
+	return reason == protocol.ReasonDone || reason == protocol.ReasonUnverified
 }
 
 // current returns the call that is running, or nil.

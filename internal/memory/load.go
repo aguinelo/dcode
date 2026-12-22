@@ -4,15 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/aguinelo/dcode/internal/textfile"
+	"github.com/aguinelo/dcode/internal/vcs"
 )
-
-const gitLimit = 5 * time.Second
 
 // Load returns the notes of a workspace as the prompt shows them, at most
 // limit, and the commit the workspace is at. Without notes the text is empty,
@@ -56,20 +53,12 @@ func missing(ctx context.Context, workspace string, entries []Entry) map[string]
 	return gone
 }
 
-// git returns the output of a git command that only reads, or "" if it failed:
-// there may be no git, no repository or no commit, and memory works without.
+// git returns the output of a git command, or "" if it failed: memory works
+// without a repository.
 func git(ctx context.Context, dir, input string, args ...string) string {
-	ctx, cancel := context.WithTimeout(ctx, gitLimit)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = dir
-	// Fetching what a partial clone lacks would run a command that the
-	// repository can choose.
-	cmd.Env = append(os.Environ(), "GIT_NO_LAZY_FETCH=1", "GIT_OPTIONAL_LOCKS=0", "DCODE_API_KEY=")
-	cmd.Stdin = strings.NewReader(input)
-	out, err := cmd.Output()
+	out, err := vcs.Run(ctx, dir, input, args...)
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSpace(string(out))
+	return strings.TrimSpace(out)
 }

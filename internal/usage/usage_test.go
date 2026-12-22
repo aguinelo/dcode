@@ -147,6 +147,15 @@ func TestRead_ATurnTheDaemonLeft(t *testing.T) {
 		{"after the tool", func(l *log) *log {
 			return l.used(model, 1, 1, 0, 0).add(protocol.EventToolRequested, call).add(protocol.EventToolCompleted, result)
 		}, 1},
+		{"while the check of the project ran", func(l *log) *log {
+			return l.used(model, 1, 1, 0, 0).add(protocol.EventMessageEnded, protocol.MessageEnded{})
+		}, 0},
+		{"after the check failed", func(l *log) *log {
+			return l.used(model, 1, 1, 0, 0).add(protocol.EventMessageEnded, protocol.MessageEnded{}).add(protocol.EventDoneChecked, protocol.DoneChecked{Reminder: "r"})
+		}, 1},
+		{"after the model ran the check", func(l *log) *log {
+			return l.used(model, 1, 1, 0, 0).add(protocol.EventToolRequested, call).add(protocol.EventToolCompleted, result).add(protocol.EventDoneChecked, protocol.DoneChecked{})
+		}, 1},
 	} {
 		l := c.do(newLog(t, "s", "/w", model).start("x"))
 		stopped := l.at.Add(-time.Second)

@@ -295,7 +295,7 @@ a grade sabem que uma conversa pertence a um loop sem ler outro fluxo.
 | `progress` | `{"turn_id":string,"tool_call_id":string?,"kind":string,"done":int,"total":int?}` | quão longe algo que roda já foi |
 | `session.compacted` | `{"from_seq":uint64,"to_seq":uint64}` | compactação de contexto (ADR-03) |
 | `session.mode_changed` | `{"previous":string?,"mode":string,"sandbox_mode":string}` | modo comportamental trocado; `previous` vazio quando não havia de onde vir. `sandbox_mode` é a metade técnica que a troca instalou — carregada, e não derivada pelo cliente, porque a tabela do §2.1 de `sandbox-policy` tem uma casa só |
-| `done.checked` | `{"turn_id":string,"cycle":int,"met":[string]?,"unmet":[string]?,"unavailable":[string]?,"moved":string,"stall":int,"stall_limit":int,"undone":[string]?,"touched_protected":[string]?}` | cada conferência da definição de pronto dentro de um turno (`agent-loop` RN-10); `cycle` conta de 1 dentro do turno; `moved` é `first`, `forward`, `stalled` ou `backward`; `stall` é o contador de conferências sem avanço contra `stall_limit`; `undone`, os arquivos que o laço devolveu numa conferência que quebrou critério. Nomes, nunca contagem de testes. Turno que não escreveu nada não confere e não emite |
+| `done.checked` | `{"turn_id":string,"cycle":int,"met":[string]?,"unmet":[string]?,"unavailable":[string]?,"moved":string,"stall":int,"stall_limit":int,"undone":[string]?,"touched_protected":[string]?,"output":string?,"truncated":bool?,"reminder":string?}` | cada conferência da definição de pronto dentro de um turno (`agent-loop` RN-10); `cycle` conta de 1 dentro do turno; `moved` é `first`, `forward`, `stalled` ou `backward`; `stall` é o contador de conferências sem avanço contra `stall_limit`; `undone`, os arquivos que o laço devolveu numa conferência que quebrou critério. Nomes, nunca contagem de testes. Turno que não escreveu nada não confere e não emite |
 | `model.called`, `session.note`, `session.verdict` | `usage-measurement` .p §1 | uso de uma chamada ao modelo, nota e veredito da pessoa |
 | `session.error` | `Error` | falha não atribuível a um turno |
 
@@ -852,3 +852,4 @@ Toda linha aqui é caso de teste obrigatório em `go test`. Ver seção 2 do `.r
 - [202610171900 — Uma sessão pode ter mãe](changelog/202610171900-uma-sessao-pode-ter-mae.md)
 - [202610172300 — A sessão gravada reabre sob o próprio id](../orchestration/changelog/202610172300-a-sessao-gravada-reabre-sob-o-proprio-id.md)
 - [202610181900 — O fluxo lê o registro como a reposição](changelog/202610181900-o-fluxo-le-o-registro.md)
+- [202612222030 — Um passo obrigatório](../agent-loop/changelog/202612222030-um-passo-obrigatorio.md)

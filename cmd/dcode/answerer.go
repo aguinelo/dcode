@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/aguinelo/dcode/internal/behavior"
@@ -58,6 +59,11 @@ func answerer(getenv func(string) string, useScript bool, log *slog.Logger) (mod
 	if remembers {
 		cfg.MemoryEntries = entries
 	}
+	if cfg.Check, err = settings.Bool(config.DoneEnabled, true); err != nil {
+		return "", nil, err
+	}
+	command := strings.TrimSpace(settings.String(config.VerifyCommand, ""))
+	cfg.Criterion = loop.Criterion{Name: command, Command: command}
 	engine, err := loop.New(cfg)
 	if err != nil {
 		return "", nil, err

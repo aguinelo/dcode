@@ -80,6 +80,15 @@ func (f *folding) add(e protocol.Event) error {
 			return err
 		}
 		return f.answer(ToolResult{ToolCallID: p.ToolCallID, Output: p.Output, IsError: !p.OK, Truncated: p.Truncated})
+	case protocol.EventDoneChecked:
+		var p protocol.DoneChecked
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		if p.Reminder != "" {
+			f.close()
+			f.session.History = append(f.session.History, Message{Role: RoleUser, Text: p.Reminder})
+		}
 	case protocol.EventTurnCompleted:
 		f.close()
 	}

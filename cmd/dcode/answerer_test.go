@@ -24,6 +24,8 @@ func TestAnswerer(t *testing.T) {
 		{"no memory", map[string]string{"DCODE_API_KEY": "k", "DCODE_MEMORY_ENABLED": "false"}, "claude-opus-5-6", ""},
 		{"a memory that is no switch", map[string]string{"DCODE_API_KEY": "k", "DCODE_MEMORY_ENABLED": "maybe"}, "", "DCODE_MEMORY_ENABLED"},
 		{"a memory of no size", map[string]string{"DCODE_API_KEY": "k", "DCODE_MEMORY_MAX_ENTRIES": "0"}, "", "DCODE_MEMORY_MAX_ENTRIES"},
+		{"no check", map[string]string{"DCODE_API_KEY": "k", "DCODE_DONE_ENABLED": "false"}, "claude-opus-5-6", ""},
+		{"a check that is no switch", map[string]string{"DCODE_API_KEY": "k", "DCODE_DONE_ENABLED": "maybe"}, "", "DCODE_DONE_ENABLED"},
 		{"an address in the clear", map[string]string{"DCODE_API_KEY": "k", "DCODE_BASE_URL": "http://example.com"}, "", "https"},
 	} {
 		getenv := func(name string) string {

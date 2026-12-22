@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -79,12 +80,23 @@ func (t bashTool) Execute(ctx context.Context, input json.RawMessage, _ *State) 
 	if in.Timeout > 0 {
 		limit = time.Duration(in.Timeout) * time.Second
 	}
+	out := &head{max: t.lim.MaxToolOutput}
+	end := runBash(ctx, t.workspace, in.Command, limit, out)
+	res := out.result()
+	res.IsError, res.Code, res.Exit = end.stopped, end.code, end.exit
+	if end.code == CodeTimeout {
+		end.note = strings.TrimSuffix(end.note, "]") + "; set timeout_seconds higher if it needs longer]"
+	}
+	res.Output = withNote(res.Output, end.note)
+	return res, nil
+}
+
+// runBash runs a command, sends what it prints to out and waits for its end.
+func runBash(ctx context.Context, workspace, command string, limit time.Duration, out io.Writer) ending {
 	timed, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-
-	out := &head{max: t.lim.MaxToolOutput}
-	cmd := exec.CommandContext(timed, "bash", "-c", in.Command)
-	cmd.Dir = t.workspace
+	cmd := exec.CommandContext(timed, "bash", "-c", command)
+	cmd.Dir = workspace
 	cmd.Env = environment()
 	cmd.Stdout, cmd.Stderr = out, out
 	// A group of its own, so that ending it reaches what the command started.
@@ -92,40 +104,27 @@ func (t bashTool) Execute(ctx context.Context, input json.RawMessage, _ *State) 
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = drain
 	if err := cmd.Start(); err != nil {
-		return Failed(fmt.Errorf("start bash: %w", withoutPath(err))), nil
+		return ending{stopped: true, note: "start bash: " + withoutPath(err).Error()}
 	}
-	err = cmd.Wait()
+	err := cmd.Wait()
 	// Fails when nothing is left, which is the usual case.
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 
-	res := out.result()
-	add := func(note string) {
-		if res.Output != "" {
-			res.Output += "\n"
-		}
-		res.Output += note
-	}
 	var exit *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
-		res.IsError = true
-		add("[interrupted by the user before it ended; what it had done stays done]")
+		return ending{stopped: true, note: "[interrupted by the user before it ended; what it had done stays done]"}
 	case timed.Err() != nil:
-		res.IsError, res.Code = true, CodeTimeout
-		add(fmt.Sprintf("[stopped after %s; set timeout_seconds higher if it needs longer]", limit))
+		return ending{stopped: true, code: CodeTimeout, note: fmt.Sprintf("[stopped after %s]", limit)}
 	case errors.As(err, &exit):
 		if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() {
-			add("ended by signal: " + status.Signal().String())
-		} else {
-			add(fmt.Sprintf("exit code %d", exit.ExitCode()))
+			return ending{exit: exit.ExitCode(), note: "ended by signal: " + status.Signal().String()}
 		}
+		return ending{exit: exit.ExitCode(), note: fmt.Sprintf("exit code %d", exit.ExitCode())}
 	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
-		res.IsError = true
-		add("run bash: " + withoutPath(err).Error())
-	case res.Output == "":
-		res.Output = "(no output)"
+		return ending{stopped: true, note: "run bash: " + withoutPath(err).Error()}
 	}
-	return res, nil
+	return ending{}
 }
 
 // environment is this process's, without the credential of the provider.

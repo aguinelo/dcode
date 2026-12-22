@@ -26,6 +26,9 @@ const (
 	// BehaviorInstructions turns off the reading of instruction files.
 	BehaviorInstructions = "behavior.instructions_enabled"
 
+	DoneEnabled   = "done.enabled"   // check the project before a turn that changed files ends
+	VerifyCommand = "verify.command" // what checks it
+
 	MemoryEnabled    = "memory.enabled"
 	MemoryMaxEntries = "memory.max_entries" // how many notes the prompt shows
 
@@ -43,6 +46,8 @@ var variables = map[string]string{
 	ModelAnthropicWorkspace: "DCODE_ANTHROPIC_WORKSPACE",
 	UILang:                  "DCODE_LANG",
 	BehaviorInstructions:    "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED",
+	DoneEnabled:             "DCODE_DONE_ENABLED",
+	VerifyCommand:           "DCODE_VERIFY_COMMAND",
 	MemoryEnabled:           "DCODE_MEMORY_ENABLED",
 	MemoryMaxEntries:        "DCODE_MEMORY_MAX_ENTRIES",
 }

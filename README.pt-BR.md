@@ -21,6 +21,7 @@ O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, qu
 
 - **Custo por tarefa:** tokens e custo estimado em dólar de cada conversa, ao lado do resultado que você marcou: resolveu, resolveu com correção ou abandonou. O `dcode stats --days 7` [soma a semana](#custo-e-uso).
 - **Comandos só com aprovação:** o comando aparece inteiro na tela e só roda com o seu sim. Sem resposta em dois minutos, vale como não.
+- **Só termina depois de verificar:** se mudou arquivos, o agente não encerra sem rodar o [comando que verifica o projeto](#a-verificação-obrigatória). Quem cobra é o programa. Se falhar, ele volta a corrigir ou diz que falhou.
 - **Edição protegida:** o agente só edita um arquivo que já leu. Se você mudou o arquivo enquanto isso, a edição é recusada até ele ler a sua versão.
 - **Rápido e leve:** abre em 29 ms e usa 13 MB de memória, [menos que Claude Code, Codex e OpenCode](#comparação). É um executável só, com download de 4 MB, sem Node, Python ou Docker.
 - **Prompt enxuto:** o prompt de sistema do dcode tem menos de 350 palavras, e o histórico é montado para aproveitar o cache do provedor, que cobra menos pelo que o modelo já leu.
@@ -235,6 +236,12 @@ instructions_enabled = true
 [memory]
 enabled = true
 max_entries = 40
+
+[verify]
+command = "make check"
+
+[done]
+enabled = true
 ```
 
 Variável de ambiente ganha do arquivo.
@@ -247,6 +254,8 @@ Variável de ambiente ganha do arquivo.
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | O workspace, para chave que não pertence a nenhum |
 | `DCODE_LANG` | `ui.lang` | `pt-BR` ou `en`. O padrão é o idioma do seu sistema |
 | `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` para de ler os [arquivos de instrução](#arquivos-de-instrução) |
+| `DCODE_VERIFY_COMMAND` | `verify.command` | O comando que [verifica o projeto](#a-verificação-obrigatória) |
+| `DCODE_DONE_ENABLED` | `done.enabled` | `false` deixa a tarefa terminar sem a verificação |
 | `DCODE_MEMORY_ENABLED` | `memory.enabled` | `false` desliga a [memória](#memória): nada é lido nem anotado |
 | `DCODE_MEMORY_MAX_ENTRIES` | `memory.max_entries` | Com quantas anotações uma conversa começa. O padrão é 40 |
 | `DCODE_CONFIG_DIR` | | Onde fica o `config.toml` |
@@ -282,6 +291,24 @@ As anotações ficam em `.dcode/memory.md`, dentro do projeto. É Markdown: revi
 - O dcode só acrescenta no fim do arquivo. Nunca reescreve nem apaga uma anotação.
 - Anotação feita num commit que não existe mais no repositório chega ao modelo marcada como duvidosa.
 - Passando do limite ficam as mais novas, e o modelo é avisado de quantas ficaram de fora.
+
+### A verificação obrigatória
+
+Quando o dcode muda arquivos, ele não encerra a tarefa antes de rodar o comando que verifica o seu projeto. Quem cobra esse passo é o programa, então o modelo não consegue pular.
+
+- Se a verificação falha, o modelo recebe a saída e volta a trabalhar.
+- Se ela ainda falha depois de mais duas tentativas, a tarefa termina dizendo isso e mostrando a saída.
+- Se ela passa, o resumo da tarefa diz `verificado`.
+- Sem um comando definido, o dcode avisa que nada foi verificado.
+- Uma conversa que só leu arquivos não roda nada.
+
+A verificação precisa da sua resposta, como qualquer comando. O arquivo de configuração é o mesmo para todos os projetos, então, quando cada um tem o seu comando, defina na hora de abrir o dcode:
+
+```bash
+DCODE_VERIFY_COMMAND="npm test" dcode
+```
+
+Mudança feita por um comando, e não pelas ferramentas de arquivo, só é percebida dentro de um repositório git.
 
 ### Onde ficam as coisas
 
@@ -319,6 +346,7 @@ flowchart LR
 | `internal/behavior` | O prompt de sistema |
 | `internal/policy` | Decide se uma chamada roda, pergunta ou é recusada |
 | `internal/tools` | `read`, `write`, `edit`, `bash` e `remember` |
+| `internal/vcs` | O que o dcode pergunta ao git, sempre sem mudar nada |
 | `internal/memory` | As anotações que passam de uma conversa para a outra |
 | `internal/provider` | O transporte e a família do modelo |
 | `internal/usage` | Tokens, custo, vereditos e notas |
@@ -339,10 +367,7 @@ Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras 
 
 ## Roadmap
 
-O dcode está no começo. O que vem a seguir, na ordem do [plano completo](docs/pm/ROADMAP.pt-BR.md):
-
-1. Um fluxo de trabalho com passos que o agente não consegue pular.
-2. Um sandbox em volta dos comandos, no macOS e no Linux.
+O dcode está no começo. O que vem a seguir, no [plano completo](docs/pm/ROADMAP.pt-BR.md), é um sandbox em volta dos comandos, no macOS e no Linux.
 
 Também não há compactação, então uma conversa muito longa acaba quando enche a janela do modelo. Windows não é suportado, e Claude é a única família de modelo.
 

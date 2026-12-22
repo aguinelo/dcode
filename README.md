@@ -21,6 +21,7 @@ dcode is an open source (MIT) AI coding agent, written in Go, that runs in your 
 
 - **Cost per task:** tokens and estimated cost in dollars for each conversation, next to the result you marked: solved, solved after a fix, or abandoned. `dcode stats --days 7` [adds up the week](#cost-and-usage).
 - **Commands need approval:** the whole command appears on the screen and runs only with your yes. No answer in two minutes counts as a no.
+- **Done means checked:** an agent that changed files does not finish before running the [command that checks your project](#the-required-check). The program holds this step. If the check fails, the agent goes back to work or says that it failed.
 - **Protected edits:** the agent only edits a file it has already read. If you changed the file meanwhile, the edit is refused until it reads your version.
 - **Fast and light:** opens in 29 ms and uses 13 MB of memory, [less than Claude Code, Codex and OpenCode](#comparison). It is a single executable, a 4 MB download, with no Node, Python or Docker.
 - **Lean prompt:** dcode's own system prompt is under 350 words, and the history is built to use the provider's cache, which charges less for what the model has already read.
@@ -235,6 +236,12 @@ instructions_enabled = true
 [memory]
 enabled = true
 max_entries = 40
+
+[verify]
+command = "make check"
+
+[done]
+enabled = true
 ```
 
 An environment variable wins over the file.
@@ -247,6 +254,8 @@ An environment variable wins over the file.
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | The workspace, for a key that belongs to none |
 | `DCODE_LANG` | `ui.lang` | `en` or `pt-BR`. By default, the language of your system |
 | `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` stops reading the [instruction files](#instruction-files) |
+| `DCODE_VERIFY_COMMAND` | `verify.command` | The command that [checks the project](#the-required-check) |
+| `DCODE_DONE_ENABLED` | `done.enabled` | `false` lets a task end without the check |
 | `DCODE_MEMORY_ENABLED` | `memory.enabled` | `false` turns [memory](#memory) off: nothing is read or noted |
 | `DCODE_MEMORY_MAX_ENTRIES` | `memory.max_entries` | How many notes a conversation starts with. 40 by default |
 | `DCODE_CONFIG_DIR` | | Where `config.toml` is |
@@ -282,6 +291,24 @@ The notes are in `.dcode/memory.md`, inside the project. It is Markdown: review 
 - dcode only adds to the end of the file. It never rewrites or deletes a note.
 - A note made at a commit that the repository no longer has is shown to the model as doubtful.
 - Past the limit the newest notes stay, and the model is told how many were left out.
+
+### The required check
+
+When dcode changes files, it does not end the task before running the command that checks your project. The program holds this step, so the model cannot skip it.
+
+- If the check fails, the model gets the output and goes back to work.
+- If it still fails after two more tries, the task ends saying so and showing the output.
+- If it passes, the summary of the task says `checked`.
+- With no command set, dcode says that nothing was checked.
+- A conversation that only read files runs nothing.
+
+The check needs your answer, like any command. The configuration file is the same for every project, so when each one has its own command, set it where you start dcode:
+
+```bash
+DCODE_VERIFY_COMMAND="npm test" dcode
+```
+
+Changes made by a command, and not by the file tools, are only noticed inside a git repository.
 
 ### Where things are
 
@@ -319,6 +346,7 @@ flowchart LR
 | `internal/behavior` | The system prompt |
 | `internal/policy` | Decides whether a tool call runs, asks or is refused |
 | `internal/tools` | `read`, `write`, `edit`, `bash` and `remember` |
+| `internal/vcs` | What dcode asks git, always without changing anything |
 | `internal/memory` | The notes that pass from one conversation to the next |
 | `internal/provider` | The transport and the model family |
 | `internal/usage` | Tokens, cost, verdicts and notes |
@@ -339,10 +367,7 @@ Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules o
 
 ## Roadmap
 
-dcode is early software. What comes next, in the order of the [full plan](docs/pm/ROADMAP.pt-BR.md):
-
-1. A workflow with steps the agent cannot skip.
-2. A sandbox around commands, on macOS and Linux.
+dcode is early software. What comes next, from the [full plan](docs/pm/ROADMAP.pt-BR.md), is a sandbox around commands, on macOS and Linux.
 
 There is also no compaction, so a very long conversation ends when it fills the model's window. Windows is not supported, and Claude is the only model family.
 

@@ -21,7 +21,7 @@ func (w *watch) wait(d time.Duration) { w.passed.Add(int64(d)) }
 func (w *watch) options(o *Options)   { o.Now = w.now }
 
 func ask(d *fakeDaemon, id, approval, command string) {
-	d.emit(id, protocol.EventApprovalRequired, protocol.ApprovalRequest{ApprovalID: approval, Command: command, ExpiresAt: clock.Add(time.Minute)})
+	d.emit(id, protocol.EventApprovalRequired, protocol.ApprovalRequest{ApprovalID: approval, ToolCallID: "c", Command: command, ExpiresAt: clock.Add(time.Minute)})
 }
 
 // asked returns a screen with a question on it.
@@ -117,7 +117,7 @@ func TestApproval_NobodyAnswered(t *testing.T) {
 	s := open(t, d, nil)
 	s.shows("test-model")
 	startTurn(d, "new", "x")
-	d.emit("new", protocol.EventApprovalRequired, protocol.ApprovalRequest{ApprovalID: "q1", Command: "make", ExpiresAt: clock})
+	d.emit("new", protocol.EventApprovalRequired, protocol.ApprovalRequest{ApprovalID: "q1", ToolCallID: "c", Command: "make", ExpiresAt: clock})
 	d.emit("new", protocol.EventApprovalResolved, protocol.ApprovalResolved{ApprovalID: "q1", Decision: protocol.DecisionDeny})
 	s.shows("ninguém respondeu a tempo")
 }

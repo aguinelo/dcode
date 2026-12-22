@@ -4,8 +4,8 @@ Cada fase é um loop: repete o mesmo ciclo até os critérios de saída ficarem
 verdes. O [plano](PLAN.pt-BR.md) diz o porquê, o [backlog](BACKLOG.pt-BR.md)
 detalha as tarefas, e este arquivo diz a ordem e quando cada fase acaba.
 
-**Fase atual:** 6, comportamento. A T13, instruções, e a T14, memória, estão prontas
-para revisão. A próxima é a T15, fluxo de trabalho, que começa por um recorte aprovado.
+**Fase atual:** 6, comportamento. A T13, instruções, a T14, memória, e a T15, fluxo
+de trabalho, estão prontas para revisão. A próxima é a T12, sandbox.
 
 A v0 fechou em 22/12/2026, com o aceite da T11: o dcode fez uma mudança real neste
 repositório, e o Aguinelo deu o veredito "resolveu". A conferência está no

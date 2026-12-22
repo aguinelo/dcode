@@ -22,6 +22,7 @@ const (
 	EventTurnCompleted    EventType = "turn.completed"         // TurnCompleted
 	EventApprovalRequired EventType = "tool.approval_required" // ApprovalRequest
 	EventApprovalResolved EventType = "tool.approval_resolved" // ApprovalResolved
+	EventDoneChecked      EventType = "done.checked"           // DoneChecked
 	EventModelCalled      EventType = "model.called"           // ModelCalled
 	EventSessionNote      EventType = "session.note"           // Note
 	EventSessionVerdict   EventType = "session.verdict"        // VerdictGiven
@@ -125,7 +126,28 @@ const (
 	ReasonMaxIterations = "max_iterations" // the model was called as often as a turn allows
 	ReasonRepeatLoop    = "repeat_loop"    // the model kept making the same call
 	ReasonMaxTokens     = "max_tokens"     // the answer was cut at its limit
+	ReasonUnverified    = "unverified"     // files changed and nothing could check them
+	ReasonIncomplete    = "incomplete"     // the check of the project still fails
 )
+
+// DoneChecked records a check of whether the work of a turn is done. The lists
+// have the names of the criteria. All of them are empty if there was none.
+type DoneChecked struct {
+	TurnID      string   `json:"turn_id"`
+	Cycle       int      `json:"cycle"` // from 1 in each turn
+	Met         []string `json:"met,omitempty"`
+	Unmet       []string `json:"unmet,omitempty"`
+	Unavailable []string `json:"unavailable,omitempty"` // it could not run
+	Moved       string   `json:"moved"`                 // first, forward or stalled
+	Stall       int      `json:"stall"`                 // checks in a row that got no further
+	StallLimit  int      `json:"stall_limit"`
+	Output      string   `json:"output,omitempty"`
+	Truncated   bool     `json:"truncated,omitempty"`
+
+	// Reminder is what the model reads because of it, word for word. No client
+	// shows it as something the person said.
+	Reminder string `json:"reminder,omitempty"`
+}
 
 // TurnCompleted records the end of a turn.
 type TurnCompleted struct {

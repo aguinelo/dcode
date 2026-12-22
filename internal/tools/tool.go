@@ -37,6 +37,7 @@ type Result struct {
 	IsError   bool
 	Code      string // when IsError
 	Truncated bool
+	Exit      int // of a command that ended by itself
 	Remaining int // what was left out: lines for read and edit, bytes for bash
 }
 

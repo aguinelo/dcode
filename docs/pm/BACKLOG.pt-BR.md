@@ -20,7 +20,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T12 | Sandbox e política | sandbox-policy | T15 | todo |
 | T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | review |
 | T14 | Memória persistente | learned-memory | T13 | review |
-| T15 | Fluxo de trabalho | a cortar | T14 | todo |
+| T15 | Fluxo de trabalho | agent-loop, behavior-definition | T14 | review |
 | T16 | Instalação remota e README | distribution | T10 | done |
 
 ## Critérios de aceite
@@ -110,8 +110,16 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
   quando o modelo anota.
 
 ### T15 — Fluxo de trabalho
-- Começa por um recorte aprovado pelo Aguinelo: quais passos são obrigatórios.
-- Passo obrigatório é código; como fazer bem cada passo é prompt.
+- Recorte aprovado pelo Aguinelo em 22/12/2026: **um** passo obrigatório. Quem mudou
+  arquivos não encerra sem rodar a verificação do projeto (RN-9, RN-10 e RN-13).
+- Verificação que falha volta ao modelo com a saída. Parado o progresso, o turno
+  encerra dizendo que falhou, nunca que terminou.
+- O comando vem da configuração da pessoa. Sem comando, o dcode avisa que nada foi
+  verificado. Conversa que só leu não roda nada.
+- Quem cobra é o laço, não o prompt. Dá para desligar.
+- Até o sandbox, a verificação pede permissão como qualquer comando.
+- **Fora do recorte:** `done.toml` e mais de um critério, caminhos protegidos, desfazer
+  ciclo que piorou, `/init`, e a medição dos contratos comportamentais.
 
 ### T16 — Instalação remota e README
 - Pedida pelo Aguinelo em 22/12/2026. Entra fora da ordem, antes de o repositório ser publicado.

@@ -129,6 +129,14 @@ func (r *reading) add(e protocol.Event) error {
 			r.lost() // a record from before dcode wrote down what calls used
 		}
 		r.asking, r.told = false, false
+	case protocol.EventDoneChecked:
+		var p protocol.DoneChecked
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		if p.Reminder != "" {
+			r.asking = true // the model is called to read it
+		}
 	case protocol.EventToolRequested:
 		var p protocol.ToolRequested
 		if err := json.Unmarshal(e.Payload, &p); err != nil {

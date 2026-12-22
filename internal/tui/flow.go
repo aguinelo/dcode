@@ -94,15 +94,23 @@ func (m *model) folded(turn []entry, add func(item []string, joined bool)) {
 			after = e.kind == toolCall
 		}
 	}
-	if answer >= 0 {
-		add(m.draw(&turn[answer]), false)
+	for i := range turn {
+		if turn[i].keep || i == answer {
+			add(m.draw(&turn[i]), false)
+		}
 	}
 	took := m.duration(turn[0].ended.Sub(turn[0].started))
 	summary := fmt.Sprintf(m.words.Action, took)
 	if calls > 1 {
 		summary = fmt.Sprintf(m.words.Actions, calls, took)
 	}
+	if turn[0].verified {
+		summary += ", " + m.words.Verified
+	}
 	add([]string{"  " + m.opts.Look.paint(dim, m.marks.Folded+" "+summary)}, answer >= 0)
+	if last := &turn[len(turn)-1]; last.kind == ending {
+		add(m.draw(last), true)
+	}
 }
 
 // fixed reports whether the same call worked later in the turn.
@@ -153,6 +161,13 @@ func (m *model) drawEntry(e *entry, width int) []string {
 			reason = m.words.Repeated
 		case protocol.ReasonMaxTokens:
 			reason = m.words.CutAnswer
+		case protocol.ReasonIncomplete:
+			reason = m.words.StillFails
+		case protocol.ReasonUnverified:
+			reason = m.words.NotChecked
+			if e.ok {
+				reason = m.words.NoCheck
+			}
 		}
 		return marked(" ", m.wrap(reason, width-2), look, dim)
 	case question:

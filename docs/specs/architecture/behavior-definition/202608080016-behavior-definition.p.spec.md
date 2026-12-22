@@ -449,3 +449,4 @@ Chegar em "doutrina base" é o **último recurso**, não o primeiro. Toda regra 
 - [202610180100 — A spec segue o código](changelog/202610180100-a-spec-segue-o-codigo.md)
 - [202610180200 — As invariantes sem dono ganham teste](changelog/202610180200-as-invariantes-sem-dono-ganham-teste.md)
 - [202610181700 — A orquestradora sabe o próprio papel](changelog/202610181700-o-orquestrador-sabe-o-proprio-papel.md)
+- [202612222030 — Um passo obrigatório](../agent-loop/changelog/202612222030-um-passo-obrigatorio.md)

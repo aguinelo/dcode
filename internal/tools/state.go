@@ -14,6 +14,8 @@ type State struct {
 	now   int
 
 	commit string
+
+	unchecked bool // files changed, and the project was not checked since
 }
 
 type fileState struct {
@@ -42,6 +44,19 @@ func (s *State) commitAtStart() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.commit
+}
+
+// SetUnchecked notes whether files changed since the project was last checked.
+func (s *State) SetUnchecked(yes bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.unchecked = yes
+}
+
+func (s *State) Unchecked() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.unchecked
 }
 
 func (s *State) message() int {
