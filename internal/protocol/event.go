@@ -13,9 +13,11 @@ type EventType string
 // The event types v0 emits.
 const (
 	EventSessionCreated EventType = "session.created" // Session
+	EventSessionContext EventType = "session.context" // SessionContext
 	EventTurnStarted    EventType = "turn.started"    // TurnStarted
 	EventMessageDelta   EventType = "message.delta"   // MessageDelta
 	EventToolRequested  EventType = "tool.requested"  // ToolRequested
+	EventMessageEnded   EventType = "message.ended"   // MessageEnded
 	EventToolCompleted  EventType = "tool.completed"  // ToolCompleted
 	EventTurnCompleted  EventType = "turn.completed"  // TurnCompleted
 	EventSessionError   EventType = "session.error"   // Error
@@ -52,6 +54,21 @@ type Session struct {
 	Mode        string `json:"mode"`
 }
 
+// SessionContext records what every model call of the session starts with. It
+// is written once: the provider's cache, and its check that a conversation was
+// not edited, both need these bytes to stay the same, even after dcode changes.
+type SessionContext struct {
+	Instructions string           `json:"instructions"`
+	Tools        []ToolDefinition `json:"tools"`
+}
+
+// ToolDefinition is a tool as the model sees it.
+type ToolDefinition struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Schema      json.RawMessage `json:"schema"`
+}
+
 // TurnStarted records that user input was accepted.
 type TurnStarted struct {
 	TurnID string `json:"turn_id"`
@@ -70,6 +87,17 @@ type ToolRequested struct {
 	ToolCallID string          `json:"tool_call_id"`
 	Name       string          `json:"name"`
 	Input      json.RawMessage `json:"input"`
+}
+
+// MessageEnded records that the model finished a message, after the last of its
+// text and of the calls it asked for.
+type MessageEnded struct {
+	TurnID string `json:"turn_id"`
+
+	// Raw is the message as the provider sent it, for the provider alone: it
+	// can hold signed reasoning that has to be sent back unchanged. Nobody
+	// else reads it, and no client shows it.
+	Raw json.RawMessage `json:"raw,omitempty"`
 }
 
 // ToolCompleted records the result of a tool call.

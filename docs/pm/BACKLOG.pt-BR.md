@@ -10,7 +10,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T02 | Daemon: sessão, turno e SSE no socket unix | client-server-protocol | T01 | done |
 | T03 | Provedor: um transporte, uma família | provider-adapter | T00, D1 | todo |
 | T04 | Ferramentas: read, write, edit, bash | tool-suite | T00 | done |
-| T05 | `Assemble` puro do contexto | context-engine | T01 | todo |
+| T05 | `Assemble` puro do contexto | context-engine | T01 | done |
 | T06 | Piso do prompt de sistema | behavior-definition | T05 | todo |
 | T07 | Laço do agente | agent-loop | T02, T03, T04, T06 | todo |
 | T08 | Configuração: modelo e credencial | configuration | T03 | todo |

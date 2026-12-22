@@ -1,0 +1,107 @@
+{
+  "tools": [
+    {
+      "name": "read",
+      "description": "Read a file.",
+      "schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "role": "system",
+      "text": "You are dcode."
+    },
+    {
+      "role": "user",
+      "text": "Fix the typo"
+    },
+    {
+      "role": "assistant",
+      "text": "Looking at both.",
+      "tool_calls": [
+        {
+          "id": "c1",
+          "name": "read",
+          "input": {
+            "path": "a"
+          }
+        },
+        {
+          "id": "c2",
+          "name": "read",
+          "input": {
+            "path": "b"
+          }
+        }
+      ],
+      "raw": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "sig"
+        },
+        {
+          "type": "text",
+          "text": "Looking at both."
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_result": {
+        "tool_call_id": "c1",
+        "output": "1\tteh",
+        "is_error": false,
+        "truncated": true
+      }
+    },
+    {
+      "role": "tool",
+      "tool_result": {
+        "tool_call_id": "c2",
+        "output": "there is no file b",
+        "is_error": true,
+        "truncated": false
+      }
+    },
+    {
+      "role": "assistant",
+      "text": "Done."
+    },
+    {
+      "role": "user",
+      "text": "Now run the tests"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "c3",
+          "name": "bash",
+          "input": {
+            "command": "go test ./..."
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_result": {
+        "tool_call_id": "c3",
+        "output": "The turn stopped before this call finished. It may not have run, or may have run in part.",
+        "is_error": true,
+        "truncated": false
+      }
+    },
+    {
+      "role": "user",
+      "text": "Hello?"
+    },
+    {
+      "role": "user",
+      "text": "Again"
+    }
+  ]
+}

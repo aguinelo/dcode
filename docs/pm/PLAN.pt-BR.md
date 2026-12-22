@@ -81,9 +81,9 @@ orchestration, distribution, cliente desktop.
 |---|---|---|
 | D1 | Provedor e modelo da v0 | **Claude**, pelo formato da Anthropic (22/12/2026) |
 | D2 | Remoto no GitHub (repositório novo ou o mesmo da v1) | Só local por enquanto |
-| D3 | Permissão até o sandbox (T12) | Lê e edita sozinho, só dentro do projeto; pergunta antes de **cada comando** (22/12/2026) |
-| D4 | Merge durante um loop | Um por tarefa na `main` local, sem push, depois de testes e revisão; o Aguinelo confere na abertura do loop seguinte (22/12/2026) |
 | D3 | Quem é o agente de desenvolvimento | Uma sessão do Claude Code nesta pasta |
+| D4 | Permissão até o sandbox (T12) | Lê e edita sozinho, só dentro do projeto; pergunta antes de **cada comando** (22/12/2026) |
+| D5 | Merge durante um loop | Um por tarefa na `main` local, sem push, depois de testes e revisão; o Aguinelo confere na abertura do loop seguinte (22/12/2026) |
 
 ## Origem das specs
 

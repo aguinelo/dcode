@@ -1,0 +1,21 @@
+{"seq":1,"type":"session.created","payload":{"id":"S","workspace":"/w","model":"claude-opus-5-6"}}
+{"seq":2,"type":"turn.started","payload":{"turn_id":"T1","text":"Fix the typo"}}
+{"seq":3,"type":"session.context","payload":{"instructions":"You are dcode.","tools":[{"name":"read","description":"Read a file.","schema":{"type":"object"}}]}}
+{"seq":4,"type":"message.delta","payload":{"turn_id":"T1","text":"Looking "}}
+{"seq":5,"type":"message.delta","payload":{"turn_id":"T1","text":"at both."}}
+{"seq":6,"type":"tool.requested","payload":{"turn_id":"T1","tool_call_id":"c1","name":"read","input":{"path":"a"}}}
+{"seq":7,"type":"tool.requested","payload":{"turn_id":"T1","tool_call_id":"c2","name":"read","input":{"path":"b"}}}
+{"seq":8,"type":"message.ended","payload":{"turn_id":"T1","raw":[{"type":"thinking","thinking":"","signature":"sig"},{"type":"text","text":"Looking at both."}]}}
+{"seq":9,"type":"tool.completed","payload":{"tool_call_id":"c2","ok":false,"output":"there is no file b","truncated":false}}
+{"seq":10,"type":"tool.completed","payload":{"tool_call_id":"c1","ok":true,"output":"1\tteh","truncated":true}}
+{"seq":11,"type":"message.delta","payload":{"turn_id":"T1","text":"Done."}}
+{"seq":12,"type":"message.ended","payload":{"turn_id":"T1"}}
+{"seq":13,"type":"turn.completed","payload":{"turn_id":"T1","reason":"done"}}
+{"seq":14,"type":"turn.started","payload":{"turn_id":"T2","text":"Now run the tests"}}
+{"seq":15,"type":"tool.requested","payload":{"turn_id":"T2","tool_call_id":"c3","name":"bash","input":{"command":"go test ./..."}}}
+{"seq":16,"type":"message.ended","payload":{"turn_id":"T2"}}
+{"seq":17,"type":"turn.completed","payload":{"turn_id":"T2","reason":"daemon_restart"}}
+{"seq":18,"type":"turn.started","payload":{"turn_id":"T3","text":"Hello?"}}
+{"seq":19,"type":"session.error","payload":{"code":"internal","message":"the network is down"}}
+{"seq":20,"type":"turn.completed","payload":{"turn_id":"T3","reason":"error"}}
+{"seq":21,"type":"turn.started","payload":{"turn_id":"T4","text":"Again"}}

@@ -1,0 +1,151 @@
+package contextengine
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/aguinelo/dcode/internal/protocol"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files")
+
+func recorded(t *testing.T) []protocol.Event {
+	t.Helper()
+	data, err := os.ReadFile("testdata/session.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return events(t, string(data))
+}
+
+func events(t *testing.T, lines string) []protocol.Event {
+	t.Helper()
+	var all []protocol.Event
+	for line := range strings.Lines(lines) {
+		var e protocol.Event
+		if err := json.Unmarshal([]byte(line), &e); err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, e)
+	}
+	return all
+}
+
+func assembled(t *testing.T, log []protocol.Event) []byte {
+	t.Helper()
+	s, err := Fold(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	messages, err := Assemble(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(struct {
+		Tools    []ToolDef `json:"tools"`
+		Messages []Message `json:"messages"`
+	}{s.Tools, messages}); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+func TestSameLogSameContext(t *testing.T) {
+	const golden = "testdata/context.golden"
+	got := assembled(t, recorded(t))
+	if *update {
+		if err := os.WriteFile(golden, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("the context changed:\n%s", got)
+	}
+	if again := assembled(t, recorded(t)); !bytes.Equal(got, again) {
+		t.Error("the same log gave two contexts")
+	}
+}
+
+// What was sent once is sent again unchanged, whatever comes after it. The
+// cache and the provider's check of signed reasoning both depend on this.
+func TestContextOnlyGrows(t *testing.T) {
+	log := recorded(t)
+	full, err := Fold(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, upTo := range []int{3, 10, 14, 18, 21} { // where a model call can start
+		s, err := Fold(log[:upTo])
+		if err != nil {
+			t.Fatal(err)
+		}
+		before, _ := json.Marshal(s.History)
+		after, _ := json.Marshal(full.History[:len(s.History)])
+		if !bytes.Equal(before, after) {
+			t.Errorf("after event %d:\n%s\nbecame:\n%s", upTo, before, after)
+		}
+	}
+}
+
+func TestInterruptedMessageKeepsItsText(t *testing.T) {
+	s, err := Fold(events(t, `{"type":"turn.started","payload":{"text":"a"}}
+{"type":"message.delta","payload":{"text":"half an ans"}}
+{"type":"turn.completed","payload":{"reason":"interrupted"}}
+{"type":"turn.started","payload":{"text":"b"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.History) != 3 || s.History[1].Role != RoleAssistant || s.History[1].Text != "half an ans" {
+		t.Errorf("history %+v", s.History)
+	}
+}
+
+func TestFoldRefusesABrokenLog(t *testing.T) {
+	for name, log := range map[string]string{
+		"payload":              `{"type":"turn.started","payload":3}`,
+		"result without call":  `{"type":"tool.completed","payload":{"tool_call_id":"x"}}`,
+		"two results":          `{"type":"turn.started","payload":{"text":"a"}}` + "\n" + `{"type":"tool.requested","payload":{"tool_call_id":"x"}}` + "\n" + `{"type":"tool.completed","payload":{"tool_call_id":"x"}}` + "\n" + `{"type":"tool.completed","payload":{"tool_call_id":"x"}}`,
+		"two session contexts": `{"type":"session.context","payload":{}}` + "\n" + `{"type":"session.context","payload":{}}`,
+	} {
+		if s, err := Fold(events(t, log)); err == nil {
+			t.Errorf("%s: accepted as %+v", name, s)
+		}
+	}
+}
+
+func TestAssembleRefusesWhatNoModelAccepts(t *testing.T) {
+	ask := Message{Role: RoleUser, Text: "a"}
+	for name, s := range map[string]Session{
+		"no instructions":   {History: []Message{ask}},
+		"nothing asked":     {Instructions: "x"},
+		"nothing to answer": {Instructions: "x", History: []Message{ask, {Role: RoleAssistant, Text: "b"}}},
+	} {
+		if got, err := Assemble(s); err == nil {
+			t.Errorf("%s: gave %+v", name, got)
+		}
+	}
+}
+
+func TestAssembleDoesNotShareTheHistory(t *testing.T) {
+	s := Session{Instructions: "x", History: []Message{{Role: RoleUser, Text: "a"}}}
+	got, err := Assemble(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got[1].Text = "changed"
+	if s.History[0].Text != "a" {
+		t.Error("changing the result changed the session")
+	}
+}
