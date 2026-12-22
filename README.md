@@ -4,7 +4,6 @@
 
 <p align="center">
   <a href="https://github.com/aguinelo/dcode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aguinelo/dcode/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/aguinelo/dcode/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/aguinelo/dcode"></a>
   <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/aguinelo/dcode"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/aguinelo/dcode"></a>
 </p>
