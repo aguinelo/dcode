@@ -1,6 +1,6 @@
 <h1 align="center">dcode</h1>
 
-<p align="center">Um harness de agente de código para o terminal, escrito em Go por Aguinelo Koczkodai.</p>
+<p align="center"><strong>O agente de código para o terminal com regras garantidas por código e cada conversa medida.</strong></p>
 
 <p align="center">
   <a href="https://github.com/aguinelo/dcode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aguinelo/dcode/actions/workflows/ci.yml/badge.svg"></a>
@@ -10,32 +10,61 @@
 
 <p align="center"><a href="README.md">English</a> | Português</p>
 
-O dcode é o agente de código que eu estou construindo em público, para o meu próprio uso. Você pede uma mudança em português mesmo, e ele lê os arquivos, edita e roda os comandos até terminar. O modelo por baixo é um que qualquer um pode contratar. O meu trabalho aqui é no *harness*, a parte em volta dele: no que ele pode mexer, o que ele lê antes de responder, quando ele para e quanto custou.
+O dcode recebe um pedido em linguagem comum, lê o código do projeto, edita os arquivos e roda os comandos até terminar a tarefa. Em volta do modelo há um *harness* em Go que decide o que ele pode fazer, registra cada passo e soma o custo. Quando a conversa termina, você sabe o que foi feito, quanto gastou e se resolveu.
 
 <p align="center"><img src="docs/assets/screen-approval.svg" width="820" alt="O dcode num terminal. Ele leu e editou total.py e agora pergunta se pode rodar um comando Python."></p>
 
 <p align="center"><sub>A tela real, em inglês, gravada contra um servidor de teste que faz o papel do modelo.</sub></p>
 
-> [!WARNING]
-> O dcode ainda não tem sandbox. Ele edita arquivos do diretório que você abriu sem perguntar, e um comando que você permite pode fazer tudo que o seu usuário pode. Leia cada comando antes de permitir, e use o dcode só num repositório em que você confia, com o seu trabalho já commitado.
+## O que ele faz
 
-## Por que eu fiz um harness do zero
+- Lê, escreve e edita arquivos e roda comandos, direto no terminal.
+- Mostra cada ação na tela enquanto trabalha, com a saída a um <kbd>Tab</kbd> de distância.
+- Grava a conversa em disco enquanto ela acontece. Você fecha o terminal e continua depois, de onde parou.
+- Aceita novas mensagens durante o trabalho e coloca na fila.
+- Fala português do Brasil e inglês na interface.
+- Roda no macOS e no Linux com um binário estático só, sem mais nada para instalar.
 
-O mesmo modelo resolve a tarefa numa ferramenta e se enrola em outra. Eu queria entender essa diferença por dentro, e o dcode é onde eu testo as minhas respostas.
+Hoje ele funciona com os modelos Claude. O código que conhece a família do modelo é separado do resto, então dá para acrescentar outra sem mexer no ciclo do agente.
 
-A primeira versão chegou na 0.23 e fazia bastante coisa. Tanta coisa que eu já não conseguia provar quais ajudavam, o que é meio constrangedor quando foi você quem pôs todas lá. Em dezembro de 2026 eu joguei o código fora, fiquei com as specs e recomecei com três regras:
+## O diferencial
 
-1. O que o código consegue garantir não fica por conta do prompt. Dá para pedir ao modelo, com toda a educação, que não edite um arquivo que ele não leu. Numa conversa longa ele esquece. Aqui a ferramenta recusa a edição e diz o que ele tem que fazer antes.
-2. Recurso novo só entra se existir uma falha contada que peça por ele. Já abri uma exceção, para instruções, memória e fluxo de trabalho, e ela está escrita no [roadmap](docs/pm/ROADMAP.pt-BR.md) para eu não fingir que não abri.
-3. Toda conversa diz quanto custou, e no fim eu digo se ela resolveu. É com isso que eu decido o que fazer depois.
+### Regras que o modelo não consegue esquecer
 
-A maior parte do código quem escreve são agentes, uma tarefa por vez, com teste e revisão. O meu trabalho é decidir as regras, cortar o escopo e dizer não. Dá para acompanhar tudo em [`docs/`](docs/): as specs, o backlog e as decisões, inclusive as que eu mudei no caminho.
+Uma regra escrita só no prompt depende de o modelo se lembrar dela, e numa conversa longa ele esquece. No dcode, o que dá para garantir por código fica no código:
 
-Ainda não tenho o número que diz se isso resolve mais tarefas do que as ferramentas que já existem. Medir isso é a última fase do roadmap. Enquanto ela não chega, eu escrevo sobre o que vou aprendendo em [codeplain.dev](https://codeplain.dev).
+| Quando o modelo tenta | O dcode |
+|---|---|
+| Editar um arquivo que não leu | Recusa e manda ler antes |
+| Editar um arquivo que mudou depois da leitura | Exige uma nova leitura, para não apagar o seu trabalho |
+| Rodar um comando | Mostra o comando inteiro e espera a sua resposta |
+| Mexer em arquivos fora do projeto | Recusa |
+| Repetir a mesma chamada sem sair do lugar | Encerra o turno |
+
+Cada recusa volta para o modelo com o motivo, e ele pode corrigir o caminho sozinho.
+
+### Um registro só, do começo ao fim
+
+Tudo que acontece entra num log que só cresce, um arquivo por conversa. O que o modelo lê é montado a partir desse log, e o mesmo log gera sempre o mesmo contexto. Dá para auditar o que aconteceu, e o começo repetido da conversa aproveita o cache do provedor, que cobra menos pelo que já leu.
+
+### Aberto e sem telemetria
+
+O código é MIT e as specs que definem cada parte estão no repositório. A tela conversa com o agente por HTTP, num socket local, e outros clientes podem usar a mesma porta. O dcode não coleta dados de uso.
+
+## O que ele mede
+
+| Medida | O que mostra |
+|---|---|
+| Tokens | Entrada, saída, lidos do cache e gravados no cache |
+| Custo | Estimativa em dólar, com a data da tabela de preços |
+| Trabalho | Turnos, chamadas ao modelo e tempo |
+| Veredito | Se a conversa resolveu, resolveu com correção ou foi abandonada |
+| Notas | O que você anotou no caminho com `/note` |
+
+O `dcode stats` mostra uma conversa. O `dcode stats --days 7` soma a semana e põe lado a lado o custo e o veredito de cada uma, então dá para ver o que você pagou e o que recebeu em troca. [Veja um exemplo](#custo-e-uso).
 
 ## Conteúdo
 
-- [O que ele faz](#o-que-ele-faz)
 - [Instalar](#instalar)
 - [Primeira conversa](#primeira-conversa)
 - [Comandos e teclas](#comandos-e-teclas)
@@ -45,21 +74,12 @@ Ainda não tenho o número que diz se isso resolve mais tarefas do que as ferram
 - [Configuração](#configuração)
 - [Arquitetura](#arquitetura)
 - [Desenvolvimento](#desenvolvimento)
-- [O que falta](#o-que-falta)
-
-## O que ele faz
-
-- Lê, escreve e edita arquivos, e roda comandos. São as quatro ferramentas dele: `read`, `write`, `edit` e `bash`.
-- Pergunta antes de cada comando. Se ninguém responder em dois minutos, a resposta é não.
-- Recusa editar um arquivo que o modelo não leu do jeito que ele está agora. Se você mudou o arquivo no seu editor enquanto isso, o modelo tem que ler de novo.
-- Grava a conversa em disco enquanto ela acontece, então dá para fechar o terminal e continuar depois.
-- Conta tokens e custo de cada chamada ao modelo, e pergunta para você como a conversa terminou.
-- Tem a interface em português do Brasil e em inglês.
-- É um binário estático só, para macOS e Linux, sem mais nada para instalar.
-
-Hoje ele funciona com os modelos Claude. O código que conhece a família do modelo fica separado do código que transporta os bytes, então dá para acrescentar outra família sem mexer no laço do agente.
+- [Roadmap](#roadmap)
 
 ## Instalar
+
+> [!WARNING]
+> O dcode ainda não tem sandbox. Ele edita arquivos do diretório que você abriu sem perguntar, e um comando que você permite pode fazer tudo que o seu usuário pode. Leia cada comando antes de permitir, e use o dcode só num repositório em que você confia, com o seu trabalho já commitado.
 
 > [!NOTE]
 > Ainda não há release publicado, então o comando abaixo para e avisa isso. Até o primeiro sair, instale [do código-fonte](#do-codigo-fonte).
@@ -206,7 +226,7 @@ Preços de 22/12/2026.
 
 Estes números são do servidor de teste da imagem lá de cima; uma tarefa real usa muito mais tokens. O custo é uma estimativa, feita com uma tabela de preços que vem no dcode e tem a data na última linha. Quem manda é a fatura do provedor.
 
-O veredito é seu: resolveu, resolveu com correção ou abandonou. O dcode pergunta quando você sai de uma conversa que mudou arquivos. Junto com as suas notas, ele mostra onde o agente falha, e é isso que decide o que a gente constrói depois.
+O veredito é seu: resolveu, resolveu com correção ou abandonou. O dcode pergunta quando você sai de uma conversa que mudou arquivos. Junto com as suas notas, ele mostra onde o agente acerta e onde falha no seu projeto.
 
 ## Configuração
 
@@ -289,9 +309,9 @@ O `make check` falha quando a cobertura de testes fica abaixo de 90%, no total o
 
 Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras deste repositório para pessoas e agentes, e a primeira é a que mais importa: o trabalho começa numa tarefa do [backlog](docs/pm/BACKLOG.pt-BR.md). Se o que você quer não está lá, [abra uma issue](https://github.com/aguinelo/dcode/issues) para a gente conversar antes de você escrever o código.
 
-## O que falta
+## Roadmap
 
-O dcode está no começo. Na ordem do [roadmap](docs/pm/ROADMAP.pt-BR.md):
+O dcode está no começo. O que vem a seguir, na ordem do [plano completo](docs/pm/ROADMAP.pt-BR.md):
 
 1. Carregar o `AGENTS.md` sozinho. Hoje o prompt manda o modelo ler o `AGENTS.md` ou o `CLAUDE.md`, e quem decide é o modelo.
 2. Memória que dura de uma conversa para a outra.
@@ -305,3 +325,5 @@ Para uma dúvida, um bug ou um caso que faltou, [abra uma issue](https://github.
 ## Licença
 
 [MIT](LICENSE)
+
+Criado por [Aguinelo Koczkodai](https://github.com/aguinelo), do [codeplain.dev](https://codeplain.dev).
