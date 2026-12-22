@@ -48,9 +48,24 @@ Pare se o custo passar de US$ 1,50.
 
 ## O que conferir
 
-- [ ] `make check` verde e os três `--help` com código 0.
-- [ ] A conversa voltou igual depois do `-c`, sem erro do provedor.
-- [ ] `dcode stats` mostra tokens, custo e veredito.
-- [ ] "Lidos do cache" maior que zero. Zero quer dizer que cada chamada paga a
+- [x] `make check` verde e os três `--help` com código 0.
+- [x] A conversa voltou igual depois do `-c`, sem erro do provedor.
+- [x] `dcode stats` mostra tokens, custo e veredito.
+- [x] "Lidos do cache" maior que zero. Zero quer dizer que cada chamada paga a
       conversa inteira de novo.
 - [ ] O custo bate com o da página de uso da Anthropic.
+
+## Resultado
+
+Aceita pelo Aguinelo em 22/12/2026, com o veredito "resolveu". A mudança é o commit
+`8e3793b`.
+
+| | |
+|---|---|
+| Modelo | `claude-opus-5-6` |
+| Turnos e chamadas | 3 turnos, 10 chamadas, 4 min 12 s |
+| Lidos do cache | 171.105 tokens |
+| Custo pelo `dcode stats` | US$ 0,4909 |
+
+O custo foi recalculado à mão pelos preços publicados e bateu. Falta comparar com a
+página de uso da Anthropic, que só o dono da conta vê.
