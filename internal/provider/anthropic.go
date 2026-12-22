@@ -1,0 +1,200 @@
+package provider
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	anthropicBase    = "https://api.anthropic.com"
+	anthropicVersion = "2026-10-21"
+
+	maxFrame     = 32 << 20 // bytes of one event
+	maxErrorBody = 64 << 10
+	maxMessage   = 1000 // bytes of a provider's message worth showing
+)
+
+// Anthropic is the transport of the Messages API.
+type Anthropic struct {
+	url     string
+	client  *http.Client
+	silence time.Duration // how long nothing may arrive; the API sends pings
+
+	// The credential lives only inside these, so printing the transport
+	// cannot show it.
+	authorize func(http.Header)
+	redact    func(string) string
+}
+
+// NewAnthropic returns a transport to base, or to Anthropic if base is empty.
+func NewAnthropic(base, credential string) (*Anthropic, error) {
+	if credential == "" {
+		return nil, errors.New("the provider needs a credential")
+	}
+	if base == "" {
+		base = anthropicBase
+	}
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" || u.User != nil {
+		return nil, errors.New("the provider's address is not a URL like " + anthropicBase)
+	}
+	if u.Scheme != "https" && !(u.Scheme == "http" && local(u.Hostname())) {
+		return nil, fmt.Errorf("the provider's address has to be https, or the credential would travel in the clear: %s://%s", u.Scheme, u.Host)
+	}
+	return &Anthropic{
+		url:     strings.TrimSuffix(base, "/") + "/v1/messages",
+		silence: 5 * time.Minute,
+		client: &http.Client{
+			// Following one would hand the credential to whoever it names.
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
+		authorize: func(h http.Header) { h.Set("x-api-key", credential) },
+		redact:    func(s string) string { return strings.ReplaceAll(s, credential, "[credential]") },
+	}, nil
+}
+
+func local(host string) bool {
+	ip := net.ParseIP(host)
+	return host == "localhost" || ip != nil && ip.IsLoopback()
+}
+
+func (a *Anthropic) Name() string { return "anthropic" }
+
+// Do sends the request and reads its stream.
+func (a *Anthropic) Do(ctx context.Context, wire WireRequest) (<-chan WireEvent, error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	quiet := time.AfterFunc(a.silence, func() {
+		cancel(newError(ErrClassTransport, "nothing arrived from the provider for %s", a.silence))
+	})
+	stop := func() {
+		quiet.Stop()
+		cancel(nil)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.url, bytes.NewReader(wire.Body))
+	if err != nil {
+		stop()
+		return nil, err
+	}
+	a.authorize(req.Header)
+	req.Header.Set("anthropic-version", anthropicVersion)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := a.client.Do(req)
+	if err != nil {
+		defer stop()
+		return nil, a.broken(ctx, "reach the provider", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		defer stop()
+		defer resp.Body.Close()
+		return nil, a.refused(resp)
+	}
+
+	out := make(chan WireEvent)
+	go func() {
+		defer close(out)
+		defer stop()
+		defer resp.Body.Close()
+		send := func(e WireEvent) bool {
+			select {
+			case out <- e:
+				return true
+			case <-ctx.Done():
+				return false
+			}
+		}
+		lines := bufio.NewScanner(resp.Body)
+		lines.Buffer(nil, maxFrame)
+		for lines.Scan() {
+			quiet.Reset(a.silence)
+			// Every event is one data line here, and says its type inside.
+			data, ok := bytes.CutPrefix(lines.Bytes(), []byte("data:"))
+			if ok && !send(WireEvent{Data: bytes.Clone(bytes.TrimSpace(data))}) {
+				return
+			}
+		}
+		last := WireEvent{Done: true}
+		if err := lines.Err(); err != nil {
+			last = WireEvent{Err: a.broken(ctx, "read the answer", err)}
+		}
+		// Not send: after a silence ctx is over, and the reader has to know.
+		select {
+		case out <- last:
+		case <-time.After(time.Second):
+		}
+	}()
+	return out, nil
+}
+
+// broken is the error of a connection that failed.
+func (a *Anthropic) broken(ctx context.Context, doing string, err error) error {
+	var cause *ProviderError
+	if errors.As(context.Cause(ctx), &cause) {
+		return cause
+	}
+	var u *url.Error
+	if errors.As(err, &u) {
+		err = u.Err
+	}
+	return newError(ErrClassTransport, "%s: %s", doing, a.redact(err.Error()))
+}
+
+// refused is the error of a response that is not a stream.
+func (a *Anthropic) refused(resp *http.Response) *ProviderError {
+	var body struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+		RequestID string `json:"request_id"`
+	}
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody)) // what is missing only makes the message shorter
+	message := "the provider answered " + resp.Status
+	if json.Unmarshal(data, &body) == nil && body.Error.Message != "" {
+		message += ": " + a.redact(whole(body.Error.Message, maxMessage))
+		if body.RequestID != "" {
+			message += " (" + body.RequestID + ")"
+		}
+	}
+
+	class := ErrClassBadRequest
+	switch s := resp.StatusCode; {
+	case s == http.StatusUnauthorized, s == http.StatusForbidden:
+		class = ErrClassAuth
+	case s == http.StatusPaymentRequired:
+		class = ErrClassQuota
+	case s == http.StatusTooManyRequests:
+		class = ErrClassRateLimit
+	case s == http.StatusRequestEntityTooLarge, s == http.StatusBadRequest && tooLong(message):
+		class = ErrClassContextSize
+	case s >= 500:
+		class = ErrClassProvider
+	}
+	e := newError(class, "%s", message)
+	if seconds, err := strconv.Atoi(resp.Header.Get("retry-after")); err == nil && seconds > 0 && class == ErrClassRateLimit {
+		e.RetryAfter = time.Duration(seconds) * time.Second
+	}
+	return e
+}
+
+// tooLong recognises a context over the window. The API has no code for it.
+func tooLong(message string) bool {
+	return strings.Contains(message, "prompt is too long") || strings.Contains(message, "exceed context limit")
+}
+
+func whole(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return strings.ToValidUTF8(s[:n], "") + "…"
+}
