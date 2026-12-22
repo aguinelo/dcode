@@ -427,6 +427,9 @@ func TestLoop_ProviderEndings(t *testing.T) {
 			if len(b.script.requests) != c.calls || reason(t, events) != c.reason || code != c.code {
 				t.Errorf("%d calls, reason %s, code %q: %s", len(b.script.requests), reason(t, events), code, says)
 			}
+			if c.name == "not worth repeating" && !strings.Contains(says, "DCODE_API_KEY") {
+				t.Errorf("the person reads %q", says)
+			}
 			if c.name == "too long" && !strings.Contains(says, "new conversation") {
 				t.Errorf("the person reads %q", says)
 			}

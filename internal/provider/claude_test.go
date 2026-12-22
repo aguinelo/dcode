@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -183,9 +184,24 @@ func TestClaudeKeepsRedactedThinkingAndDropsEmptyText(t *testing.T) {
 {"type":"content_block_stop","index":0}
 {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}
 {"type":"content_block_stop","index":1}
+{"type":"content_block_start","index":2,"content_block":{"type":"text","text":" \n\n"}}
+{"type":"content_block_stop","index":2}
 `+ending("end_turn"))
+	got = slices.DeleteFunc(got, func(e StreamEvent) bool { return e.Type == EventTextDelta })
 	if len(got) != 1 || string(got[0].Raw) != `[{"data":"xyz","type":"redacted_thinking"}]` {
 		t.Errorf("got %+v", got)
+	}
+}
+
+// Thinking is tied to everything before it, so nothing before it may go.
+func TestClaudeKeepsBlankTextThatThinkingFollows(t *testing.T) {
+	got := decode(t, `{"type":"content_block_start","index":0,"content_block":{"type":"text","text":"\n"}}
+{"type":"content_block_stop","index":0}
+{"type":"content_block_start","index":1,"content_block":{"type":"redacted_thinking","data":"xyz"}}
+{"type":"content_block_stop","index":1}
+`+ending("end_turn"))
+	if raw := string(got[len(got)-1].Raw); raw != `[{"text":"\n","type":"text"},{"data":"xyz","type":"redacted_thinking"}]` {
+		t.Errorf("got %s", raw)
 	}
 }
 

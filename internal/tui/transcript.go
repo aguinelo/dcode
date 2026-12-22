@@ -215,13 +215,20 @@ func exposed(s string, ascii bool) string {
 	var b strings.Builder
 	for _, r := range s {
 		switch {
-		case r == '\n', r == ' ', r < 0x7f && unicode.IsPrint(r), !ascii && r != utf8.RuneError && unicode.IsPrint(r) && ansi.StringWidth(string(r)) > 0:
+		case r == '\n', r == ' ', r < 0x7f && unicode.IsPrint(r), !ascii && hasInk(r):
 			b.WriteRune(r)
 		default:
 			b.WriteString(strings.Trim(strconv.QuoteRuneToASCII(r), "'"))
 		}
 	}
 	return b.String()
+}
+
+// hasInk reports whether a character leaves ink on the screen.
+func hasInk(r rune) bool {
+	return r != utf8.RuneError && unicode.IsPrint(r) && ansi.StringWidth(string(r)) > 0 &&
+		!unicode.Is(unicode.Other_Default_Ignorable_Code_Point, r) &&
+		r != '\u2800' && r != '\U0001d159' // an empty braille cell and an empty note
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(clean(s)), " ") }

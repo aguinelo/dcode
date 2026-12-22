@@ -98,7 +98,8 @@ type model struct {
 	link         error // why there is no connection now
 	sending      bool  // a turn was sent and has not started
 	interrupting bool
-	answering    string    // the question whose answer was sent
+	answering    string // the question whose answer was sent
+	seen         seen
 	busy         time.Time // the last key, or the last question to arrive
 	ticking      bool
 	frame        int
@@ -198,6 +199,7 @@ func (m *model) open(id string, fresh bool) tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.handle(msg)
 	m.layout()
+	m.watch()
 	return m, cmd
 }
 

@@ -204,3 +204,26 @@ func TestStreamRefusesWhatItCannotEncode(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// A gateway can repeat what it was sent, also where a long message is cut.
+func TestAnthropicErrorsNeverHoldTheCredential(t *testing.T) {
+	echo := strings.Repeat("x", maxMessage-10) + sentinel
+	for name, answer := range map[string]http.HandlerFunc{
+		"status": func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(401)
+			fmt.Fprintf(w, `{"error":{"message":%q},"request_id":%q}`, echo, sentinel)
+		},
+		"stream": func(w http.ResponseWriter, _ *http.Request) {
+			io.WriteString(w, sse(opening+fmt.Sprintf(`{"type":"error","error":{"type":"api_error","message":%q}}`, echo)))
+		},
+		"refusal": func(w http.ResponseWriter, _ *http.Request) {
+			io.WriteString(w, sse(opening+fmt.Sprintf(`{"type":"message_delta","delta":{"stop_reason":"refusal","stop_details":{"category":"x","explanation":%q}}}`, echo)+"\n"+`{"type":"message_stop"}`))
+		},
+	} {
+		all := stream(t, t.Context(), serve(t, answer))
+		last := all[len(all)-1]
+		if last.Type != EventError || !strings.Contains(last.Err.Message, "xxx") || strings.Contains(last.Err.Message, sentinel[:8]) {
+			t.Errorf("%s: %+v", name, last)
+		}
+	}
+}

@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -221,18 +222,71 @@ func (m *model) drawQuestion(e *entry, width int) []string {
 	if !waits && !m.expanded {
 		return []string{indent + look.paint(dim, answer)}
 	}
+	lines := m.wholeCommand(e, width)
+	if !waits {
+		return append(lines, "  "+look.paint(dim, answer))
+	}
+	keys := m.words.Answers
+	if !m.sawCommand() {
+		keys = m.words.ReadFirst
+	}
+	for _, line := range m.wrap(keys, width-2) {
+		lines = append(lines, "  "+line)
+	}
+	return lines
+}
+
+// wholeCommand is the question and every character of its command. A mark goes
+// before what continues the line above, where no command can write one: two
+// commands never look like one that did not fit.
+func (m *model) wholeCommand(e *entry, width int) []string {
+	look := m.opts.Look
 	lines := []string{look.paint(accent, m.marks.Ask) + " " + look.paint(strong, m.words.MayRun)}
-	for _, line := range m.wrap(exposed(e.text, look.ASCII), width-4) {
-		lines = append(lines, "    "+line)
-	}
-	if waits {
-		keys := m.words.Answers
-		if over := len(lines) + 1 - m.flowHeight(); over > 0 { // approving what is out of sight would be blind
-			keys += "   " + fmt.Sprintf(m.words.MoreUp, over)
+	for _, command := range strings.Split(exposed(e.text, look.ASCII), "\n") {
+		for i, piece := range strings.Split(ansi.Hardwrap(command, max(1, width-4), true), "\n") {
+			mark := "    "
+			if i > 0 {
+				mark = "  " + look.paint(dim, m.marks.More) + " "
+			}
+			lines = append(lines, mark+piece)
 		}
-		return append(lines, "  "+keys)
 	}
-	return append(lines, "  "+look.paint(dim, answer))
+	return lines
+}
+
+// seen is which lines of a question were on the screen.
+type seen struct {
+	question string
+	width    int // another width breaks the lines in other places
+	lines    []bool
+}
+
+// watch notes what of the question is on the screen now.
+func (m *model) watch() {
+	if !m.asked() {
+		return
+	}
+	q := m.talk.asking()
+	if width := m.inner(); m.seen.question != q.id || m.seen.width != width {
+		m.seen = seen{q.id, width, make([]bool, len(m.wholeCommand(q, width)))}
+	}
+	total, height := len(m.flow()), m.flowHeight()
+	first, end := max(0, total-height), total
+	if m.pinned && m.top < first {
+		first, end = m.top, m.top+height-1 // the last line is a note
+	}
+	start := total - len(m.drawQuestion(q, m.inner()))
+	for i := range m.seen.lines {
+		if at := start + i; at >= first && at < end {
+			m.seen.lines[i] = true
+		}
+	}
+}
+
+// sawCommand reports whether all of the question was on the screen.
+func (m *model) sawCommand() bool {
+	q := m.talk.asking()
+	return q != nil && m.seen.question == q.id && m.seen.width == m.inner() && !slices.Contains(m.seen.lines, false)
 }
 
 // result says in a few words how a call ended.

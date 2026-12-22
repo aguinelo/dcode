@@ -102,3 +102,31 @@ func TestEvaluate(t *testing.T) {
 		})
 	}
 }
+
+// Git runs what is in its directory, wherever that is and whatever it is called.
+func TestGitFilesAreFoundUnderAnyName(t *testing.T) {
+	ws := workspace(t)
+	for _, dir := range []string{"sub/.git", "kept/hooks"} {
+		if err := os.MkdirAll(filepath.Join(ws, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for link, to := range map[string]string{".git": "kept", "other": ".git"} {
+		if err := os.Symlink(to, filepath.Join(ws, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, want := range map[string]Decision{
+		"sub/.git/config": DecisionDeny, "sub/.Git/new": DecisionDeny, ".git/hooks/x": DecisionDeny,
+		"other/hooks/x": DecisionDeny, "kept/hooks/x": DecisionDeny, "sub/git/x": DecisionAllow, "keptnot": DecisionAllow,
+	} {
+		a, err := Resolve(ws, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Write = true
+		if got := Evaluate(Request{Paths: []Access{a}}).Decision; got != want {
+			t.Errorf("write of %s: %s, want %s", path, got, want)
+		}
+	}
+}

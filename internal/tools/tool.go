@@ -129,6 +129,13 @@ func decode(tool string, input json.RawMessage, into any, required ...string) er
 			return bad("the field %q is missing", name)
 		}
 	}
+	// The decoder would take a name in another case for the field, and what the
+	// person sees on the screen is the field in its own case.
+	for name := range fields {
+		if strings.ContainsFunc(name, func(r rune) bool { return r != '_' && (r < 'a' || r > 'z') }) {
+			return bad("unknown field %q", name)
+		}
+	}
 	dec := json.NewDecoder(bytes.NewReader(input))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(into); err != nil {

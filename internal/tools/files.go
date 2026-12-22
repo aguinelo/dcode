@@ -140,7 +140,6 @@ func (t readTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 	if first >= len(lines) {
 		return Failed(&ToolError{Tool: "read", Code: CodeBadInput, Reason: fmt.Sprintf("offset %d is past the end: %s has %s", in.Offset, rel, count(len(lines), "line", "lines"))}), nil
 	}
-	s.MarkRead(rel, content, s.message())
 	limit := t.lim.ReadMaxLines
 	if in.Limit > 0 {
 		limit = min(limit, in.Limit)
@@ -151,6 +150,7 @@ func (t readTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 		line := fmt.Sprintf("%d\t%s\n", next+1, lines[next])
 		if out.Len()+len(line) > t.lim.MaxToolOutput {
 			if next == first {
+				s.MarkPart(rel, content, first, first, len(lines), s.message())
 				kept := whole(line, t.lim.MaxToolOutput)
 				left := len(lines) - first
 				return Result{
@@ -162,6 +162,7 @@ func (t readTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 		}
 		out.WriteString(line)
 	}
+	s.MarkPart(rel, content, first, next, len(lines), s.message())
 	left := len(lines) - next
 	if left > 0 {
 		fmt.Fprintf(&out, "[%s; read again with offset %d]", count(left, "more line", "more lines"), next+1)
@@ -194,7 +195,7 @@ type WriteInput struct {
 func (writeTool) Name() string { return "write" }
 
 func (writeTool) Description() string {
-	return "Create a file, or replace the whole content of one that was read in this session. Missing directories are created. To change part of a file, use edit."
+	return "Create a file, or replace the whole content of one that was read in this session, all of it. Missing directories are created. To change part of a file, use edit."
 }
 
 func (writeTool) Schema() json.RawMessage {
@@ -232,7 +233,7 @@ func (t writeTool) Execute(_ context.Context, input json.RawMessage, s *State) (
 	case err != nil:
 		return Failed(err), nil
 	default:
-		if no := s.CheckEditable(rel, current); no != nil {
+		if no := s.CheckReplaceable(rel, current); no != nil {
 			return Failed(no), nil
 		}
 		mode = had

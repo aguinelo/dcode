@@ -120,7 +120,16 @@ func (a *Anthropic) Do(ctx context.Context, wire WireRequest) (<-chan WireEvent,
 			quiet.Reset(a.silence)
 			// Every event is one data line here, and says its type inside.
 			data, ok := bytes.CutPrefix(lines.Bytes(), []byte("data:"))
-			if ok && !send(WireEvent{Data: bytes.Clone(bytes.TrimSpace(data))}) {
+			if !ok {
+				continue
+			}
+			data = bytes.Clone(bytes.TrimSpace(data))
+			// What the model says goes back as it came. The rest can end in an
+			// error message, and those never hold the credential.
+			if !bytes.Contains(data, []byte(`"content_block_`)) {
+				data = []byte(a.redact(string(data)))
+			}
+			if !send(WireEvent{Data: data}) {
 				return
 			}
 		}
@@ -161,9 +170,9 @@ func (a *Anthropic) refused(resp *http.Response) *ProviderError {
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody)) // what is missing only makes the message shorter
 	message := "the provider answered " + resp.Status
 	if json.Unmarshal(data, &body) == nil && body.Error.Message != "" {
-		message += ": " + a.redact(whole(body.Error.Message, maxMessage))
+		message += ": " + whole(a.redact(body.Error.Message), maxMessage)
 		if body.RequestID != "" {
-			message += " (" + body.RequestID + ")"
+			message += " (" + a.redact(body.RequestID) + ")"
 		}
 	}
 

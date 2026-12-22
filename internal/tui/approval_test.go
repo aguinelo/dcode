@@ -34,7 +34,7 @@ func asked(t *testing.T, command string) (*screen, *watch) {
 	call(d, "new", "c1", "bash", `{"command":"make check"}`)
 	s.shows("Rodando make check")
 	ask(d, "new", "q1", command)
-	s.shows("a permite   d nega")
+	s.shows("d nega")
 	return s, w
 }
 
@@ -161,17 +161,73 @@ func TestApproval_ShowsTheWholeCommand(t *testing.T) {
 	for _, want := range []string{`echo ok\x1b[2K\rrm -rf x \u202e\u200b`, "fim-do-comando"} {
 		s.shows(want)
 	}
+	if got, want := exposed("a\u3164\u115f\uffa0\u2800\U0001d159b", false), `a\u3164\u115f\uffa0\u2800\U0001d159b`; got != want {
+		t.Errorf("blank characters: %q", got)
+	}
 	if got := exposed("é\x01\u202e", true); got != `\u00e9\x01\u202e` {
 		t.Errorf("without Unicode: %q", got)
 	}
 }
 
-func TestApproval_SaysWhenTheCommandDoesNotFit(t *testing.T) {
+// A yes to what was never on screen would be blind.
+func TestApproval_AYesNeedsTheWholeCommandSeen(t *testing.T) {
 	t.Parallel()
-	s, _ := asked(t, "make check")
-	s.lacks("↑ mais")
-	s, _ = asked(t, strings.Repeat("echo\n", 40)+"true")
-	s.shows("a permite   d nega   ↑ mais ")
+	s, w := asked(t, "rm -rf x\n"+strings.Repeat("echo\n", 60)+"true")
+	yes := func() {
+		w.wait(time.Second)
+		s.typed("a")
+		s.settle()
+	}
+	s.shows("PgUp")
+	s.lacks("a permite")
+	yes()
+	s.key(tea.KeyHome) // jumps over the middle
+	s.shows("rm -rf x")
+	s.key(tea.KeyEnd)
+	yes()
+	if got := s.daemon.answered(); len(got) != 0 {
+		t.Fatalf("answered %q", got)
+	}
+	for range 6 {
+		s.key(tea.KeyPgUp)
+	}
+	s.key(tea.KeyEnd)
+	s.shows("a permite   d nega")
+	yes()
+	if got := s.daemon.answered(); !slices.Equal(got, []string{"new q1 allow"}) {
+		t.Errorf("answered %q", got)
+	}
+}
+
+func TestApproval_ANoNeedsNothingSeen(t *testing.T) {
+	t.Parallel()
+	s, w := asked(t, strings.Repeat("echo\n", 60)+"true")
+	w.wait(time.Second)
+	s.typed("d")
+	s.settle()
+	if got := s.daemon.answered(); !slices.Equal(got, []string{"new q1 deny"}) {
+		t.Errorf("answered %q", got)
+	}
+}
+
+// A line of the command and the rest of a long one do not look the same.
+func TestApproval_ALineBreakIsNotAWrap(t *testing.T) {
+	t.Parallel()
+	width := 0
+	draw := func(command string) string {
+		s, _ := asked(t, command)
+		m := s.m.(*model)
+		width = m.inner()
+		return strings.Join(m.drawQuestion(m.talk.asking(), width), "\n")
+	}
+	draw("x")
+	long := strings.Repeat("a", width-6)
+	if one, two := draw(long+"bash x.sh"), draw(long+"\nbash x.sh"); one == two {
+		t.Errorf("one command and two look the same:\n%s", one)
+	}
+	if got := draw(long + "a  b"); !strings.Contains(got, "\n  … "+" b") {
+		t.Errorf("the spaces at the break are gone:\n%s", got)
+	}
 }
 
 func TestApproval_ComesIntoView(t *testing.T) {

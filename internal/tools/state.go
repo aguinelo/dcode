@@ -2,6 +2,7 @@ package tools
 
 import (
 	"crypto/sha256"
+	"strings"
 	"sync"
 )
 
@@ -16,6 +17,7 @@ type State struct {
 type fileState struct {
 	hash   [sha256.Size]byte // of the content when last read or written
 	readAt int               // index of the message in the history, not a time
+	unseen map[int]bool      // lines the model was not shown, counting from 0
 }
 
 func NewState() *State { return &State{files: map[string]fileState{}} }
@@ -38,7 +40,54 @@ func (s *State) message() int {
 func (s *State) MarkRead(path, content string, msgIdx int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.files[path] = fileState{sha256.Sum256([]byte(content)), msgIdx}
+	s.files[path] = fileState{hash: sha256.Sum256([]byte(content)), readAt: msgIdx}
+}
+
+// MarkPart records that the model was shown the lines of content from first up
+// to next, out of total. Parts of the same content add up.
+func (s *State) MarkPart(path, content string, first, next, total, msgIdx int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, known := s.files[path]
+	if hash := sha256.Sum256([]byte(content)); !known || f.hash != hash {
+		f = fileState{hash: hash, unseen: make(map[int]bool, total)}
+		for i := range total {
+			f.unseen[i] = true
+		}
+	}
+	for i := first; i < next; i++ {
+		delete(f.unseen, i)
+	}
+	f.readAt = msgIdx
+	s.files[path] = f
+}
+
+// markEdited records content as what an edit left in path. The model knows all
+// of it only if it did before.
+func (s *State) markEdited(path, content string, msgIdx int) {
+	if s.sawAll(path) {
+		s.MarkRead(path, content, msgIdx)
+		return
+	}
+	s.MarkPart(path, content, 0, 0, strings.Count(strings.TrimSuffix(content, "\n"), "\n")+1, msgIdx)
+}
+
+func (s *State) sawAll(path string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.files[path].unseen) == 0
+}
+
+// CheckReplaceable is CheckEditable for a change that leaves nothing of what
+// was there, so the model has to have seen all of it.
+func (s *State) CheckReplaceable(path, current string) *ToolError {
+	if no := s.CheckEditable(path, current); no != nil {
+		return no
+	}
+	if !s.sawAll(path) {
+		return &ToolError{Code: CodeFileNotRead, Reason: "only a part of " + path + " was read, and write would replace all of it", Hint: "Read the rest first, or use edit to change a part"}
+	}
+	return nil
 }
 
 // CheckEditable reports why path, whose content is current, cannot be changed,

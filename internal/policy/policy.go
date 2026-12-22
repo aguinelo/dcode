@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -24,6 +25,7 @@ type Access struct {
 	Path  string // absolute, with links resolved
 	Write bool
 	Rel   string // relative to the workspace; empty outside it
+	Git   bool   // it belongs to git, by the name it was given or by where it is
 }
 
 // Decision is what happens to a request.
@@ -48,7 +50,7 @@ func Evaluate(r Request) Verdict {
 		case a.Rel == "":
 			return Verdict{DecisionDeny, "the path is outside the workspace, and this session works only inside it"}
 		// A hook written there would run later as a command nobody approved.
-		case a.Write && strings.EqualFold(firstPart(a.Rel), ".git"):
+		case a.Write && (a.Git || inGit(a.Rel)):
 			return Verdict{DecisionDeny, "files under .git are changed only by git commands"}
 		}
 	}
@@ -58,9 +60,12 @@ func Evaluate(r Request) Verdict {
 	return Verdict{Decision: DecisionAllow}
 }
 
-func firstPart(rel string) string {
-	first, _, _ := strings.Cut(rel, string(filepath.Separator))
-	return first
+// inGit reports whether a path goes through the directory of a repository,
+// which can be one inside another.
+func inGit(rel string) bool {
+	return slices.ContainsFunc(strings.Split(rel, string(filepath.Separator)), func(part string) bool {
+		return strings.EqualFold(part, ".git")
+	})
 }
 
 const maxLinks = 40
@@ -81,20 +86,37 @@ func Resolve(workspace, path string) (Access, error) {
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(root, path)
 	}
-	real, err := follow(filepath.Clean(path), 0)
-	if err != nil {
+	var a Access
+	visit := func(step string) {
+		if rel, ok := within(root, step); ok && inGit(rel) {
+			a.Git = true
+		}
+	}
+	if a.Path, err = follow(filepath.Clean(path), 0, visit); err != nil {
 		return Access{}, err
 	}
-	a := Access{Path: real}
-	if rel, err := filepath.Rel(root, real); err == nil && filepath.IsLocal(rel) {
-		a.Rel = rel
+	a.Rel, _ = within(root, a.Path)
+	// The directory of git can be a link, and the path name what it leads to.
+	if git, err := follow(filepath.Join(root, ".git"), 0, func(string) {}); err == nil {
+		if _, ok := within(git, a.Path); ok {
+			a.Git = true
+		}
 	}
 	return a, nil
 }
 
+// within returns path relative to dir, if it is dir or inside it.
+func within(dir, path string) (string, bool) {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return "", false
+	}
+	return rel, true
+}
+
 // follow resolves the links of path. What does not exist cannot be a link, so
 // it is kept as it is written.
-func follow(path string, links int) (string, error) {
+func follow(path string, links int, visit func(step string)) (string, error) {
 	if links > maxLinks {
 		return "", errors.New("the path has too many links")
 	}
@@ -103,11 +125,12 @@ func follow(path string, links int) (string, error) {
 	if parent == path {
 		return path, nil
 	}
-	parent, err := follow(parent, links)
+	parent, err := follow(parent, links, visit)
 	if err != nil {
 		return "", err
 	}
 	path = filepath.Join(parent, name)
+	visit(path)
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return path, nil
@@ -129,5 +152,5 @@ func follow(path string, links int) (string, error) {
 	if !filepath.IsAbs(to) {
 		to = filepath.Join(parent, to)
 	}
-	return follow(filepath.Clean(to), links+1)
+	return follow(filepath.Clean(to), links+1, visit)
 }

@@ -109,7 +109,7 @@ func (m *model) pressedAsked(key string, settled bool) tea.Cmd {
 		return nil
 	}
 	q := m.talk.asking().id
-	if !settled || m.answering == q {
+	if !settled || m.answering == q || decision == protocol.DecisionAllow && !m.sawCommand() {
 		return nil
 	}
 	m.answering = q

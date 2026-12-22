@@ -183,6 +183,8 @@ func (r *run) ask(ctx context.Context, req provider.Request) ([]contextengine.To
 				return nil, err
 			}
 			return nil, session.Stopped(protocol.ReasonRefused)
+		case provider.ErrClassAuth:
+			return nil, fmt.Errorf("%w; check the key in DCODE_API_KEY and start dcode again", failure)
 		case provider.ErrClassContextSize:
 			return nil, fmt.Errorf("this conversation no longer fits in what the model can read; start a new conversation: %w", failure)
 		}

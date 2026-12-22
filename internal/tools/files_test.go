@@ -286,3 +286,36 @@ func TestStateRemembersTheMessageOfARead(t *testing.T) {
 		t.Errorf("read at message %d", got)
 	}
 }
+
+// What write replaces is gone, so the model has to have seen all of it.
+func TestWriteNeedsTheWholeFileRead(t *testing.T) {
+	b := newBench(t, DefaultLimits())
+	b.file("a", "1\n2\n3\n4\n")
+	b.works("read", args{"path": "a", "limit": 2})
+	b.refuses("write", args{"path": "a", "content": "x"}, CodeFileNotRead, "part", "edit")
+	b.works("read", args{"path": "a", "offset": 4})
+	b.refuses("write", args{"path": "a", "content": "x"}, CodeFileNotRead, "part")
+	b.works("edit", args{"path": "a", "old_string": "4", "new_string": "four"}) // shows only the place it changes
+	b.refuses("write", args{"path": "a", "content": "x"}, CodeFileNotRead, "part")
+	b.works("read", args{"path": "a", "limit": 2})
+	b.works("read", args{"path": "a", "offset": 3})
+	b.works("write", args{"path": "a", "content": "x"})
+	b.works("edit", args{"path": "a", "old_string": "x", "new_string": "y"})
+	b.works("write", args{"path": "a", "content": "z"})
+
+	lim := DefaultLimits()
+	lim.MaxToolOutput = 20
+	b = newBench(t, lim)
+	b.file("long", strings.Repeat("a", 100))
+	b.works("read", args{"path": "long"})
+	b.refuses("write", args{"path": "long", "content": "x"}, CodeFileNotRead, "part")
+}
+
+// The screen shows path, so nothing else may be taken for it.
+func TestAFieldInAnotherCaseIsNotTheField(t *testing.T) {
+	b := newBench(t, DefaultLimits())
+	for _, name := range []string{"Path", "PATH"} {
+		b.refuses("write", args{"path": "a", name: "b", "content": "x"}, CodeBadInput, name)
+	}
+	b.refuses("bash", args{"command": "ls", "timeout_\u017feconds": 1}, CodeBadInput, "unknown field")
+}

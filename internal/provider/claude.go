@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/aguinelo/dcode/internal/contextengine"
@@ -187,6 +188,10 @@ func claudeAnswer(m contextengine.Message) any {
 	return content
 }
 
+func (b *claudeBlock) thinks() bool {
+	return b.fields["type"] == "thinking" || b.fields["type"] == "redacted_thinking"
+}
+
 func (Claude) NewDecoder() Decoder { return &claudeDecoder{at: map[int]*claudeBlock{}} }
 
 type claudeDecoder struct {
@@ -351,11 +356,13 @@ func (d *claudeDecoder) Close() []StreamEvent {
 
 	var events []StreamEvent
 	var raw []block
-	for _, b := range d.blocks {
+	for i, b := range d.blocks {
 		switch b.fields["type"] {
 		case "text":
-			if b.text.Len() == 0 {
-				continue // the API sends it, and refuses it back
+			// The API sends blank text, and refuses it back. But thinking is
+			// tied to all that came before it, so there blank text has to stay.
+			if strings.TrimSpace(b.text.String()) == "" && !slices.ContainsFunc(d.blocks[i+1:], (*claudeBlock).thinks) {
+				continue
 			}
 			b.fields["text"] = b.text.String()
 		case "thinking":

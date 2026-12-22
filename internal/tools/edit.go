@@ -79,7 +79,7 @@ func (t editTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 	if err := replace(root, rel, changed, mode); err != nil {
 		return Failed(err), nil
 	}
-	s.MarkRead(rel, changed, s.message())
+	s.markEdited(rel, changed, s.message())
 	res := Result{Output: fmt.Sprintf("replaced %s in %s", count(n, "occurrence", "occurrences"), rel)}
 	if n == 1 {
 		return res, nil // the model wrote both sides, so it knows the result
