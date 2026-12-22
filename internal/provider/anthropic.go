@@ -10,9 +10,11 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -90,10 +92,15 @@ func (a *Anthropic) Do(ctx context.Context, wire WireRequest) (<-chan WireEvent,
 	a.authorize(req.Header)
 	req.Header.Set("anthropic-version", anthropicVersion)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := a.client.Do(req)
+	var connected atomic.Bool
+	resp, err := a.client.Do(req.WithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
+	})))
 	if err != nil {
 		defer stop()
-		return nil, a.broken(ctx, "reach the provider", err)
+		e := a.broken(ctx, "reach the provider", err)
+		e.Uncharged = !connected.Load()
+		return nil, e
 	}
 	if resp.StatusCode != http.StatusOK {
 		defer stop()
@@ -147,7 +154,7 @@ func (a *Anthropic) Do(ctx context.Context, wire WireRequest) (<-chan WireEvent,
 }
 
 // broken is the error of a connection that failed.
-func (a *Anthropic) broken(ctx context.Context, doing string, err error) error {
+func (a *Anthropic) broken(ctx context.Context, doing string, err error) *ProviderError {
 	var cause *ProviderError
 	if errors.As(context.Cause(ctx), &cause) {
 		return cause
@@ -190,6 +197,7 @@ func (a *Anthropic) refused(resp *http.Response) *ProviderError {
 		class = ErrClassProvider
 	}
 	e := newError(class, "%s", message)
+	e.Uncharged = true
 	if seconds, err := strconv.Atoi(resp.Header.Get("retry-after")); err == nil && seconds > 0 && class == ErrClassRateLimit {
 		e.RetryAfter = time.Duration(seconds) * time.Second
 	}

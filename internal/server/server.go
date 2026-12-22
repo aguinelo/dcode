@@ -42,6 +42,8 @@ func newHandler(store *session.Store, ping time.Duration) http.Handler {
 	mux.HandleFunc("POST /v1/sessions/{id}/turns", h.submitTurn)
 	mux.HandleFunc("POST /v1/sessions/{id}/interrupt", h.interrupt)
 	mux.HandleFunc("POST /v1/sessions/{id}/approvals/{approval_id}", h.resolveApproval)
+	mux.HandleFunc("POST /v1/sessions/{id}/notes", h.note)
+	mux.HandleFunc("POST /v1/sessions/{id}/verdict", h.verdict)
 	mux.HandleFunc("GET /v1/conversations", h.listConversations)
 	return mux
 }
@@ -120,6 +122,45 @@ func (h *handler) resolveApproval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := sess.Resolve(r.PathValue("approval_id"), req.Decision); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *handler) note(w http.ResponseWriter, r *http.Request) {
+	var req protocol.NoteRequest
+	if err := readBody(w, r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	if strings.TrimSpace(req.Text) == "" {
+		writeError(w, badInput("text is empty"))
+		return
+	}
+	h.record(w, r, func(s *session.Session) error { return s.Note(req.Text) })
+}
+
+func (h *handler) verdict(w http.ResponseWriter, r *http.Request) {
+	var req protocol.VerdictRequest
+	if err := readBody(w, r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	if !req.Verdict.Valid() {
+		writeError(w, badInput("verdict must be one of %v, not %q", protocol.Verdicts, req.Verdict))
+		return
+	}
+	h.record(w, r, func(s *session.Session) error { return s.Judge(req.Verdict) })
+}
+
+// record writes to the session of the request and answers with no content.
+func (h *handler) record(w http.ResponseWriter, r *http.Request, write func(*session.Session) error) {
+	sess, err := h.store.Get(r.PathValue("id"))
+	if err == nil {
+		err = write(sess)
+	}
+	if err != nil {
 		writeError(w, err)
 		return
 	}

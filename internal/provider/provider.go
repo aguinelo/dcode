@@ -80,7 +80,7 @@ type StreamEvent struct {
 	Type      StreamEventType
 	Text      string                  // EventTextDelta
 	ToolCall  *contextengine.ToolCall // EventToolCall; its input is a JSON object
-	Usage     *Usage                  // EventDone, and an EventError that is paid for
+	Usage     *Usage                  // the final count; nil if it never came
 	Raw       json.RawMessage         // EventDone: see protocol.MessageEnded
 	Truncated bool                    // EventDone: it stopped at the limit of an answer
 	Err       *ProviderError          // EventError
@@ -115,6 +115,7 @@ type ProviderError struct {
 	Message    string
 	RetryAfter time.Duration // what the provider asked for; only with ErrClassRateLimit
 	Retryable  bool          // the same request can work later
+	Uncharged  bool          // the provider never got the call, or refused it before answering
 }
 
 func (e *ProviderError) Error() string { return e.Message }
@@ -213,7 +214,9 @@ func failure(ctx context.Context, err error) StreamEvent {
 		e = newError(ErrClassTransport, "%v", err)
 	}
 	if ctx.Err() != nil {
+		uncharged := e.Uncharged
 		e = newError(ErrClassCanceled, "the call was canceled")
+		e.Uncharged = uncharged
 	}
 	return StreamEvent{Type: EventError, Err: e}
 }

@@ -52,7 +52,7 @@ func TestLoop_StopsWhenItCannotRecord(t *testing.T) {
 		s.answers[0] = slices.Insert(s.answers[0], 0, text("Hi."))
 		return s
 	}
-	const events = 8 // turn, context, text, call, end, result, text, end
+	const events = 10 // turn, context, text, usage, call, end, result, text, usage, end
 	for at := 1; at < events; at++ {
 		if _, err := direct(t, s(), at, yes); !errors.Is(err, errDisk) {
 			t.Errorf("event %d was lost: %v", at, err)

@@ -203,8 +203,8 @@ func TestLoop_ReadsThenEdits(t *testing.T) {
 	b.write("a.txt", "the sky is blue\n")
 	events := b.turn("make it red")
 
-	const want = "session.created turn.started session.context message.delta message.delta tool.requested message.ended tool.completed" +
-		" tool.requested message.ended tool.completed message.delta message.ended turn.completed"
+	const want = "session.created turn.started session.context message.delta message.delta model.called tool.requested message.ended tool.completed" +
+		" model.called tool.requested message.ended tool.completed message.delta model.called message.ended turn.completed"
 	if got := kinds(events); got != want {
 		t.Errorf("events\n got %s\nwant %s", got, want)
 	}
@@ -359,7 +359,7 @@ func TestLoop_InterruptedWhileAnswering(t *testing.T) {
 	<-s.hang
 	b.until(protocol.EventMessageDelta)
 	b.session.Interrupt()
-	if events := b.until(protocol.EventTurnCompleted); kinds(events) != "turn.completed" || reason(t, events) != protocol.ReasonInterrupted {
+	if events := b.until(protocol.EventTurnCompleted); kinds(events) != "model.called turn.completed" || reason(t, events) != protocol.ReasonInterrupted {
 		t.Errorf("events %s", kinds(events))
 	}
 	s.mu.Lock()

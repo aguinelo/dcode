@@ -211,11 +211,15 @@ func (r *run) listen(ctx context.Context, req provider.Request) (calls []context
 		case provider.EventToolCall:
 			calls = append(calls, *e.ToolCall)
 		case provider.EventError:
+			if !e.Err.Uncharged {
+				if err := r.recordUse(req.Model, e.Usage); err != nil {
+					return nil, said, err
+				}
+			}
 			return nil, said, e.Err
 		case provider.EventDone:
-			if u := e.Usage; u != nil {
-				r.engine.cfg.Log.Info("model call", "session", r.turn.Session.ID, "model", req.Model,
-					"input", u.InputTokens, "output", u.OutputTokens, "cache_read", u.CacheReadTokens, "cache_write", u.CacheWriteTokens)
+			if err := r.recordUse(req.Model, e.Usage); err != nil {
+				return nil, said, err
 			}
 			if e.Truncated {
 				return nil, said, session.Stopped(protocol.ReasonMaxTokens)
@@ -223,7 +227,21 @@ func (r *run) listen(ctx context.Context, req provider.Request) (calls []context
 			return calls, said, r.recordAnswer(calls, e)
 		}
 	}
+	if err := r.recordUse(req.Model, nil); err != nil {
+		return nil, said, err
+	}
 	return nil, said, errors.New("the model's answer stopped without an end")
+}
+
+// recordUse records what a call used. It comes before anything else about how
+// the call ended, so nothing that fails later can hide a cost.
+func (r *run) recordUse(model string, u *provider.Usage) error {
+	called := protocol.ModelCalled{TurnID: r.turn.ID, Model: model}
+	if u != nil {
+		used := protocol.Usage(*u)
+		called.Usage = &used
+	}
+	return r.emit(protocol.EventModelCalled, called)
 }
 
 // recordAnswer puts the calls before the end of the message: if the daemon

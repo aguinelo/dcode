@@ -287,6 +287,10 @@ func TestClaudeEndingsThatAreErrors(t *testing.T) {
 			if c.class == ErrClassRefused && (last.Usage == nil || last.Usage.OutputTokens != 42) {
 				t.Errorf("a refusal is paid for: %+v", last.Usage)
 			}
+			// The count of the start is not the count of the end.
+			if !strings.Contains(c.frames, `"message_delta"`) && last.Usage != nil {
+				t.Errorf("the count was not complete: %+v", last.Usage)
+			}
 		})
 	}
 }

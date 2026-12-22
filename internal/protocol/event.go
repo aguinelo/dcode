@@ -22,6 +22,9 @@ const (
 	EventTurnCompleted    EventType = "turn.completed"         // TurnCompleted
 	EventApprovalRequired EventType = "tool.approval_required" // ApprovalRequest
 	EventApprovalResolved EventType = "tool.approval_resolved" // ApprovalResolved
+	EventModelCalled      EventType = "model.called"           // ModelCalled
+	EventSessionNote      EventType = "session.note"           // Note
+	EventSessionVerdict   EventType = "session.verdict"        // VerdictGiven
 	EventSessionError     EventType = "session.error"          // Error
 )
 

@@ -92,6 +92,16 @@ func (c *Client) Resolve(ctx context.Context, id, approvalID string, decision pr
 	return c.call(ctx, http.MethodPost, path, protocol.ResolveApprovalRequest{Decision: decision}, nil)
 }
 
+// Note records something the person wrote down.
+func (c *Client) Note(ctx context.Context, id, text string) error {
+	return c.call(ctx, http.MethodPost, sessionPath(id, "/notes"), protocol.NoteRequest{Text: text}, nil)
+}
+
+// Judge records how the conversation went.
+func (c *Client) Judge(ctx context.Context, id string, v protocol.Verdict) error {
+	return c.call(ctx, http.MethodPost, sessionPath(id, "/verdict"), protocol.VerdictRequest{Verdict: v}, nil)
+}
+
 func sessionPath(id, rest string) string { return "/sessions/" + url.PathEscape(id) + rest }
 
 func (c *Client) call(ctx context.Context, method, path string, in, out any) error {

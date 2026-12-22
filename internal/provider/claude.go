@@ -198,6 +198,7 @@ type claudeDecoder struct {
 	blocks  []*claudeBlock
 	at      map[int]*claudeBlock
 	usage   Usage
+	counted bool // usage is the final count
 	stop    string
 	details struct{ Category, Explanation string }
 	ended   bool
@@ -271,6 +272,7 @@ func (d *claudeDecoder) Decode(ev WireEvent) ([]StreamEvent, error) {
 		}
 	case "message_delta":
 		d.count(f.Usage)
+		d.counted = d.counted || f.Usage.Output != nil
 		if f.Delta.StopReason != "" {
 			d.stop = f.Delta.StopReason
 		}
@@ -283,6 +285,15 @@ func (d *claudeDecoder) Decode(ev WireEvent) ([]StreamEvent, error) {
 		d.failed = claudeFailure(f.Error.Type, f.Error.Message)
 	}
 	return nil, nil // the API can add events, and they are not for us
+}
+
+// spent returns the count, or nil if the one of the end never came: the count
+// of the start leaves out nearly all of the answer.
+func (d *claudeDecoder) spent() *Usage {
+	if !d.counted {
+		return nil
+	}
+	return &d.usage
 }
 
 // count keeps the latest of each number: those of a message_delta are totals.
@@ -322,7 +333,7 @@ func claudeFailure(kind, message string) *ProviderError {
 // Close says how the answer ended.
 func (d *claudeDecoder) Close() []StreamEvent {
 	fail := func(e *ProviderError) []StreamEvent {
-		return []StreamEvent{{Type: EventError, Err: e, Usage: &d.usage}}
+		return []StreamEvent{{Type: EventError, Err: e, Usage: d.spent()}}
 	}
 	if d.failed != nil {
 		return fail(d.failed)
@@ -330,7 +341,7 @@ func (d *claudeDecoder) Close() []StreamEvent {
 	if !d.ended {
 		return fail(newError(ErrClassTransport, "the answer ended before it was complete"))
 	}
-	done := StreamEvent{Type: EventDone, Usage: &d.usage}
+	done := StreamEvent{Type: EventDone, Usage: d.spent()}
 	switch d.stop {
 	case "tool_use", "end_turn", "stop_sequence":
 	case "max_tokens", "model_context_window_exceeded":

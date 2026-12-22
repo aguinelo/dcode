@@ -21,23 +21,35 @@ func (a asking) Run(ctx context.Context, turn session.Turn, _ session.Emit) erro
 	return err
 }
 
-func TestClient_AnswersAQuestion(t *testing.T) {
-	dir, ctx := shortDir(t), testContext(t)
+// daemonWith runs a daemon that answers with r and returns its client.
+func daemonWith(t *testing.T, r session.Runner) *Client {
+	t.Helper()
+	dir := shortDir(t)
 	c := New(filepath.Join(dir, "s"))
-	answered, ready, done := make(asking, 1), make(chan struct{}), make(chan error, 1)
-	running, stop := context.WithCancel(ctx)
+	ready, done := make(chan struct{}), make(chan error, 1)
+	running, stop := context.WithCancel(context.Background())
 	go func() {
 		done <- server.Run(running, server.Config{
-			Socket: c.socket, StateDir: dir, Runner: answered, Log: slog.New(slog.DiscardHandler), Ready: func() { close(ready) },
+			Socket: c.socket, StateDir: dir, Runner: r, Log: slog.New(slog.DiscardHandler), Ready: func() { close(ready) },
 		})
 	}()
-	defer func() {
+	t.Cleanup(func() {
 		stop()
 		if err := <-done; err != nil {
 			t.Error(err)
 		}
-	}()
-	<-ready
+	})
+	select {
+	case <-ready:
+	case err := <-done:
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestClient_AnswersAQuestion(t *testing.T) {
+	ctx, answered := testContext(t), make(asking, 1)
+	c := daemonWith(t, answered)
 	s, err := c.Create(ctx, t.TempDir())
 	if err != nil {
 		t.Fatal(err)

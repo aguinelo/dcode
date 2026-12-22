@@ -97,7 +97,7 @@ func TestAnthropicStatus(t *testing.T) {
 		})
 		all := stream(t, t.Context(), p)
 		e := all[0].Err
-		if len(all) != 1 || e == nil || e.Class != c.class || e.Retryable != c.retry {
+		if len(all) != 1 || e == nil || !e.Uncharged || e.Class != c.class || e.Retryable != c.retry {
 			t.Errorf("%d: %+v", c.status, e)
 			continue
 		}
@@ -127,7 +127,7 @@ func TestAnthropicConnectionThatBreaks(t *testing.T) {
 		panic(http.ErrAbortHandler)
 	})
 	all := stream(t, t.Context(), p)
-	if last := all[len(all)-1]; last.Type != EventError || last.Err.Class != ErrClassTransport || !last.Err.Retryable {
+	if last := all[len(all)-1]; last.Type != EventError || last.Err.Class != ErrClassTransport || !last.Err.Retryable || last.Err.Uncharged || last.Usage != nil {
 		t.Errorf("got %+v", last)
 	}
 }
@@ -139,7 +139,7 @@ func TestAnthropicUnreachable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if e := stream(t, t.Context(), New(Claude{}, tr))[0].Err; e.Class != ErrClassTransport || !e.Retryable {
+	if e := stream(t, t.Context(), New(Claude{}, tr))[0].Err; e.Class != ErrClassTransport || !e.Retryable || !e.Uncharged {
 		t.Errorf("got %+v", e)
 	}
 }
@@ -150,7 +150,7 @@ func TestAnthropicSilence(t *testing.T) {
 		<-r.Context().Done()
 	})
 	p.transport.(*Anthropic).silence = 50 * time.Millisecond
-	if e := stream(t, t.Context(), p)[0].Err; e.Class != ErrClassTransport || !strings.Contains(e.Message, "nothing arrived") {
+	if e := stream(t, t.Context(), p)[0].Err; e.Class != ErrClassTransport || e.Uncharged || !strings.Contains(e.Message, "nothing arrived") {
 		t.Errorf("got %+v", e)
 	}
 }
@@ -164,7 +164,7 @@ func TestAnthropicCanceled(t *testing.T) {
 		<-r.Context().Done()
 	})
 	all := stream(t, ctx, p)
-	if last := all[len(all)-1]; last.Err == nil || last.Err.Class != ErrClassCanceled || last.Err.Retryable {
+	if last := all[len(all)-1]; last.Err == nil || last.Err.Class != ErrClassCanceled || last.Err.Retryable || last.Err.Uncharged {
 		t.Errorf("got %+v", last)
 	}
 }
