@@ -18,6 +18,7 @@ func TestAnswerer(t *testing.T) {
 		{"another model", map[string]string{"DCODE_API_KEY": "k", "DCODE_MODEL": "claude-haiku-5-5"}, "claude-haiku-5-5", ""},
 		{"no key", nil, "", "DCODE_API_KEY"},
 		{"a model of nobody", map[string]string{"DCODE_API_KEY": "k", "DCODE_MODEL": "gpt-9"}, "", "DCODE_MODEL"},
+		{"a workspace that is not one", map[string]string{"DCODE_API_KEY": "k", "DCODE_ANTHROPIC_WORKSPACE": "a b"}, "", "DCODE_ANTHROPIC_WORKSPACE"},
 		{"an address in the clear", map[string]string{"DCODE_API_KEY": "k", "DCODE_BASE_URL": "http://example.com"}, "", "https"},
 	} {
 		getenv := func(name string) string {

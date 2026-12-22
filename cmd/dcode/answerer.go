@@ -33,7 +33,7 @@ func answerer(getenv func(string) string, useScript bool, log *slog.Logger) (mod
 	if err != nil {
 		return "", nil, err
 	}
-	transport, err := provider.NewAnthropic(settings.String(config.ModelBaseURL, ""), key)
+	transport, err := provider.NewAnthropic(settings.String(config.ModelBaseURL, ""), key, settings.String(config.ModelAnthropicWorkspace, ""))
 	if err != nil {
 		return "", nil, err
 	}
