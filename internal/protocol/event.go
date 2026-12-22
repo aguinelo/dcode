@@ -12,15 +12,17 @@ type EventType string
 
 // The event types v0 emits.
 const (
-	EventSessionCreated EventType = "session.created" // Session
-	EventSessionContext EventType = "session.context" // SessionContext
-	EventTurnStarted    EventType = "turn.started"    // TurnStarted
-	EventMessageDelta   EventType = "message.delta"   // MessageDelta
-	EventToolRequested  EventType = "tool.requested"  // ToolRequested
-	EventMessageEnded   EventType = "message.ended"   // MessageEnded
-	EventToolCompleted  EventType = "tool.completed"  // ToolCompleted
-	EventTurnCompleted  EventType = "turn.completed"  // TurnCompleted
-	EventSessionError   EventType = "session.error"   // Error
+	EventSessionCreated   EventType = "session.created"        // Session
+	EventSessionContext   EventType = "session.context"        // SessionContext
+	EventTurnStarted      EventType = "turn.started"           // TurnStarted
+	EventMessageDelta     EventType = "message.delta"          // MessageDelta
+	EventToolRequested    EventType = "tool.requested"         // ToolRequested
+	EventMessageEnded     EventType = "message.ended"          // MessageEnded
+	EventToolCompleted    EventType = "tool.completed"         // ToolCompleted
+	EventTurnCompleted    EventType = "turn.completed"         // TurnCompleted
+	EventApprovalRequired EventType = "tool.approval_required" // ApprovalRequest
+	EventApprovalResolved EventType = "tool.approval_resolved" // ApprovalResolved
+	EventSessionError     EventType = "session.error"          // Error
 )
 
 // Event is one numbered fact in a session log.
@@ -38,6 +40,7 @@ type SessionState string
 const (
 	SessionStateIdle    SessionState = "idle"
 	SessionStateRunning SessionState = "running"
+	SessionStateBlocked SessionState = "blocked" // a turn waits for a person's answer
 )
 
 // Session describes a session, and is the payload of session.created.
@@ -115,6 +118,9 @@ const (
 	ReasonError         = "error"
 	ReasonRefused       = "refused"
 	ReasonDaemonRestart = "daemon_restart"
+	ReasonMaxIterations = "max_iterations" // the model was called as often as a turn allows
+	ReasonRepeatLoop    = "repeat_loop"    // the model kept making the same call
+	ReasonMaxTokens     = "max_tokens"     // the answer was cut at its limit
 )
 
 // TurnCompleted records the end of a turn.
@@ -136,6 +142,11 @@ const (
 	CodeInvalidInput      = "invalid_input"
 	CodeWorkspaceInvalid  = "workspace_invalid"
 	CodeInternal          = "internal"
+	CodeRefused           = "refused"
+
+	CodeApprovalNotFound        = "approval_not_found"
+	CodeApprovalAlreadyResolved = "approval_already_resolved"
+	CodeApprovalExpired         = "approval_expired"
 )
 
 // CreateSessionRequest asks for a new session.

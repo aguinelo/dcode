@@ -205,8 +205,10 @@ func advance(s protocol.Session, e protocol.Event) (protocol.Session, error) {
 		if s.ID != id {
 			return s, fmt.Errorf("%s describes session %q", e.Type, s.ID)
 		}
-	case protocol.EventTurnStarted:
+	case protocol.EventTurnStarted, protocol.EventApprovalResolved:
 		s.State = protocol.SessionStateRunning
+	case protocol.EventApprovalRequired:
+		s.State = protocol.SessionStateBlocked
 	case protocol.EventTurnCompleted:
 		s.State = protocol.SessionStateIdle
 	}

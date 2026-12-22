@@ -5,6 +5,7 @@ package scripted
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -28,6 +29,9 @@ type Runner struct {
 
 // Run emits text in pieces, one tool call with its result, and more text.
 func (r Runner) Run(ctx context.Context, turn session.Turn, emit session.Emit) error {
+	if m := turn.Session.Model; m != Model {
+		return fmt.Errorf("this conversation was made with %s; start dcode without --scripted to go on with it", m)
+	}
 	if err := r.say(ctx, turn, opening, emit); err != nil {
 		return err
 	}

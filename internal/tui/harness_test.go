@@ -28,6 +28,8 @@ type fakeDaemon struct {
 	list        []protocol.Conversation
 	submitted   []string
 	interrupted int
+	answers     []string // question and decision
+	answerErr   error
 	created     int
 	createErr   error
 	submitErr   error
@@ -87,6 +89,19 @@ func (d *fakeDaemon) Interrupt(context.Context, string) error {
 	defer d.mu.Unlock()
 	d.interrupted++
 	return nil
+}
+
+func (d *fakeDaemon) Resolve(_ context.Context, id, approvalID string, decision protocol.ApprovalDecision) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.answers = append(d.answers, id+" "+approvalID+" "+string(decision))
+	return d.answerErr
+}
+
+func (d *fakeDaemon) answered() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Clone(d.answers)
 }
 
 func (d *fakeDaemon) Follow(ctx context.Context, id string, from uint64, onEvent func(protocol.Event), onLink func(error)) error {

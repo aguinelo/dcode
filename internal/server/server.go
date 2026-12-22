@@ -41,6 +41,7 @@ func newHandler(store *session.Store, ping time.Duration) http.Handler {
 	mux.HandleFunc("GET /v1/sessions/{id}/events", h.events)
 	mux.HandleFunc("POST /v1/sessions/{id}/turns", h.submitTurn)
 	mux.HandleFunc("POST /v1/sessions/{id}/interrupt", h.interrupt)
+	mux.HandleFunc("POST /v1/sessions/{id}/approvals/{approval_id}", h.resolveApproval)
 	mux.HandleFunc("GET /v1/conversations", h.listConversations)
 	return mux
 }
@@ -100,6 +101,28 @@ func (h *handler) interrupt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess.Interrupt()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *handler) resolveApproval(w http.ResponseWriter, r *http.Request) {
+	var req protocol.ResolveApprovalRequest
+	if err := readBody(w, r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	if req.Decision != protocol.DecisionAllow && req.Decision != protocol.DecisionDeny {
+		writeError(w, badInput("decision must be %q or %q, not %q", protocol.DecisionAllow, protocol.DecisionDeny, req.Decision))
+		return
+	}
+	sess, err := h.store.Get(r.PathValue("id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	if err := sess.Resolve(r.PathValue("approval_id"), req.Decision); err != nil {
+		writeError(w, err)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -207,6 +230,12 @@ func writeError(w http.ResponseWriter, err error) {
 		status, code = http.StatusNotFound, protocol.CodeSessionNotFound
 	case errors.Is(err, session.ErrTurnActive):
 		status, code = http.StatusConflict, protocol.CodeTurnAlreadyActive
+	case errors.Is(err, session.ErrApprovalNotFound):
+		status, code = http.StatusNotFound, protocol.CodeApprovalNotFound
+	case errors.Is(err, session.ErrApprovalResolved):
+		status, code = http.StatusConflict, protocol.CodeApprovalAlreadyResolved
+	case errors.Is(err, session.ErrApprovalExpired):
+		status, code = http.StatusGone, protocol.CodeApprovalExpired
 	}
 	writeJSON(w, status, protocol.Error{Code: code, Message: err.Error()})
 }

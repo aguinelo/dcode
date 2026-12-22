@@ -1,0 +1,24 @@
+
+
+  ❯ conserta o teste
+
+  ✗ Rodar     go test ./...                                                                  0,0 s
+              FAIL store_test.go:12
+              exit status 1
+
+    O teste falhou.
+    ▸ 2 ações em 0,0 s
+
+  ❯ roda os testes
+
+  ⠋ Rodar     go test -race ./...
+
+  ? Rodar este comando?
+      go test -race ./...
+    a permite   d nega
+
+  ⠋ Esperando sua resposta                                                   0,0 s   ^C interrompe
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────╮
+  │ ❯ responda à pergunta acima                                                                  │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+                                                                                        test-model

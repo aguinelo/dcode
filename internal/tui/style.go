@@ -29,19 +29,19 @@ var codes = map[role][2]string{
 // glyphs are the marks the screen draws, one cell each. States that differ in
 // one set differ in the other.
 type glyphs struct {
-	Prompt, Done, Fail, Folded, More                      string
+	Prompt, Done, Fail, Folded, More, Ask                 string
 	Rule, Bar, TopLeft, TopRight, BottomLeft, BottomRight string
 	Spinner                                               []string
 }
 
 var unicodeGlyphs = glyphs{
-	Prompt: "❯", Done: "✓", Fail: "✗", Folded: "▸", More: "…",
+	Prompt: "❯", Done: "✓", Fail: "✗", Folded: "▸", More: "…", Ask: "?",
 	Rule: "─", Bar: "│", TopLeft: "╭", TopRight: "╮", BottomLeft: "╰", BottomRight: "╯",
 	Spinner: []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"},
 }
 
 var asciiGlyphs = glyphs{
-	Prompt: ">", Done: "+", Fail: "x", Folded: "*", More: "~",
+	Prompt: ">", Done: "+", Fail: "x", Folded: "*", More: "~", Ask: "?",
 	Rule: "-", Bar: "|", TopLeft: ".", TopRight: ".", BottomLeft: "'", BottomRight: "'",
 	Spinner: []string{"|", "/", "-", "\\"},
 }

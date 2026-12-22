@@ -12,7 +12,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T04 | Ferramentas: read, write, edit, bash | tool-suite | T00 | done |
 | T05 | `Assemble` puro do contexto | context-engine | T01 | done |
 | T06 | Piso do prompt de sistema | behavior-definition | T05 | done |
-| T07 | Laço do agente | agent-loop | T02, T03, T04, T06 | todo |
+| T07 | Laço do agente | agent-loop | T02, T03, T04, T06 | done |
 | T08 | Configuração: modelo e credencial | configuration | T03 | done |
 | T09 | TUI mínima | client-tui | T02 | done |
 | T10 | Medição de uso | (nova) | T07, T09 | todo |

@@ -1,0 +1,136 @@
+package loop
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/aguinelo/dcode/internal/contextengine"
+	"github.com/aguinelo/dcode/internal/policy"
+	"github.com/aguinelo/dcode/internal/protocol"
+	"github.com/aguinelo/dcode/internal/session"
+	"github.com/aguinelo/dcode/internal/tools"
+)
+
+const notRun = "This call did not run: the person interrupted the turn."
+
+// runAll runs the calls of one answer, one at a time and in order, and records
+// a result for each. After an interruption the rest do not run, and say so.
+func (r *run) runAll(ctx context.Context, calls []contextengine.ToolCall) error {
+	var stopped error
+	for _, c := range calls {
+		var result tools.Result
+		r.made = append(r.made, c)
+		n := r.engine.cfg.Limits.MaxIdenticalCalls
+		switch {
+		case stopped != nil:
+			result = refusal("This call did not run: the turn had stopped.")
+		case ctx.Err() != nil:
+			result = refusal(notRun)
+		case IsRepeat(r.made, n):
+			stopped = session.Stopped(protocol.ReasonRepeatLoop)
+			result = refusal(fmt.Sprintf("This call did not run: it is the same as the last %d, so the turn stopped. Take another approach.", n-1))
+		default:
+			var err error
+			if result, err = r.call(ctx, c); err != nil {
+				return err
+			}
+		}
+		if err := r.emit(protocol.EventToolCompleted, protocol.ToolCompleted{
+			ToolCallID: c.ID, OK: !result.IsError, Output: result.Output, Truncated: result.Truncated,
+		}); err != nil {
+			return err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return stopped
+}
+
+// call takes one call through the policy and runs it. What goes wrong with the
+// call is a result, for the model to read; an error means that the turn cannot
+// be recorded.
+func (r *run) call(ctx context.Context, c contextengine.ToolCall) (tools.Result, error) {
+	tool := r.find(c.Name)
+	if tool == nil {
+		var names []string
+		for _, t := range r.tools {
+			names = append(names, t.Name())
+		}
+		return refusal(fmt.Sprintf("There is no tool %q. The tools are %s.", c.Name, strings.Join(names, ", "))), nil
+	}
+	request, err := tool.Declare(c.Input)
+	if err != nil {
+		return tools.Failed(err), nil
+	}
+	switch verdict := policy.Evaluate(request); verdict.Decision {
+	case policy.DecisionAllow:
+	case policy.DecisionEscalate:
+		allowed, expired, err := r.turn.Ask(ctx, protocol.ApprovalRequest{
+			ToolCallID: c.ID, Tool: c.Name, Command: request.Command, BoundaryCrossed: protocol.BoundaryCommand,
+		})
+		switch {
+		case err != nil:
+			return tools.Result{}, err
+		case ctx.Err() != nil:
+			return refusal(notRun), nil
+		case expired:
+			return denied("Nobody answered in time, so the command did not run"), nil
+		case !allowed:
+			return denied("The person did not allow this command, so it did not run"), nil
+		}
+	default:
+		return denied(verdict.Reason), nil
+	}
+	result, err := tool.Execute(ctx, c.Input, r.state)
+	if err != nil {
+		return tools.Failed(err), nil
+	}
+	return result, nil
+}
+
+func (r *run) find(name string) tools.Tool {
+	for _, t := range r.tools {
+		if t.Name() == name {
+			return t
+		}
+	}
+	return nil
+}
+
+func refusal(text string) tools.Result { return tools.Result{Output: text, IsError: true} }
+
+func denied(reason string) tools.Result {
+	return tools.Failed(&tools.ToolError{
+		Code: tools.CodeDenied, Reason: reason, Hint: "Do not try to get the same effect another way; go on without it, or say what you need",
+	})
+}
+
+// IsRepeat reports whether the last n calls are the same tool with the same
+// input. The order of the fields and the space between them do not count.
+func IsRepeat(history []contextengine.ToolCall, n int) bool {
+	if n <= 0 || len(history) < n {
+		return false
+	}
+	last := history[len(history)-n:]
+	for _, c := range last[1:] {
+		if c.Name != last[0].Name || canonical(c.Input) != canonical(last[0].Input) {
+			return false
+		}
+	}
+	return true
+}
+
+func canonical(input json.RawMessage) string {
+	var v any
+	if json.Unmarshal(input, &v) != nil {
+		return string(input)
+	}
+	data, err := json.Marshal(v) // with the keys in order
+	if err != nil {
+		return string(input)
+	}
+	return string(data)
+}

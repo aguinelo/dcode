@@ -23,6 +23,8 @@ type Config struct {
 	Runner   session.Runner
 	Log      *slog.Logger // slog.Default if nil
 	Ready    func()       // called once the socket accepts connections; may be nil
+
+	ApprovalTimeout time.Duration // session.DefaultApprovalTimeout if zero
 }
 
 // Run serves sessions until ctx ends, then interrupts the running turns,
@@ -35,6 +37,7 @@ func Run(ctx context.Context, cfg Config) error {
 	// before either of them touches the socket.
 	store, err := session.OpenStore(session.Config{
 		Dir: filepath.Join(cfg.StateDir, "sessions"), Model: cfg.Model, Runner: cfg.Runner, Log: cfg.Log,
+		ApprovalTimeout: cfg.ApprovalTimeout,
 	})
 	if err != nil {
 		return err

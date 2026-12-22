@@ -29,10 +29,25 @@ type Turn struct {
 	ID      string
 	Text    string
 	Session protocol.Session
+
+	// Events returns all that the session has recorded, this turn included.
+	Events func() []protocol.Event
+
+	// Ask puts a question to the person and waits for the answer. A question
+	// that nobody answered in time is not allowed, and expired. The IDs and the
+	// deadline of the request are filled in.
+	Ask func(ctx context.Context, req protocol.ApprovalRequest) (allowed, expired bool, err error)
 }
 
+// Stopped is what a Runner returns to end a turn for one of the protocol's
+// reasons that is not a failure of dcode.
+type Stopped string
+
+func (s Stopped) Error() string { return "the turn stopped: " + string(s) }
+
 // Emit records an event of the running turn. After an error the turn cannot be
-// recorded, so the runner must stop.
+// recorded, so the runner must stop. Being interrupted is not such an error:
+// what a tool did until then is still recorded.
 type Emit func(typ protocol.EventType, payload any) error
 
 // Runner answers turns. The session records turn.started before Run and
@@ -48,6 +63,8 @@ type Config struct {
 	Model  string // the model new sessions report
 	Runner Runner
 	Log    *slog.Logger
+
+	ApprovalTimeout time.Duration // DefaultApprovalTimeout if zero
 }
 
 // Store owns every session under one directory. Sessions are read from disk
@@ -153,7 +170,7 @@ func (s *Store) add(log *EventLog) *Session {
 
 // endOpenTurn completes a turn whose daemon stopped before it ended.
 func endOpenTurn(log *EventLog) error {
-	if log.Session().State != protocol.SessionStateRunning {
+	if log.Session().State == protocol.SessionStateIdle {
 		return nil
 	}
 	var open protocol.TurnStarted
@@ -208,7 +225,8 @@ type Session struct {
 	log   *EventLog
 	mu    sync.Mutex // makes checking for a turn and starting one a single step
 
-	cancel context.CancelFunc // ends the last turn; nil before the first
+	cancel    context.CancelFunc // ends the last turn; nil before the first
+	approvals map[string]*approval
 }
 
 // Info describes the session as it is now.
@@ -228,7 +246,7 @@ func (s *Session) Submit(text string) (protocol.TurnStarted, error) {
 	defer s.mu.Unlock()
 
 	info := s.log.Session()
-	if info.State == protocol.SessionStateRunning {
+	if info.State != protocol.SessionStateIdle {
 		s.store.turns.Done()
 		return protocol.TurnStarted{}, ErrTurnActive
 	}
@@ -241,7 +259,14 @@ func (s *Session) Submit(text string) (protocol.TurnStarted, error) {
 	s.cancel = cancel
 	go func() {
 		defer cancel() // or the store keeps the context until it closes
-		s.run(ctx, Turn{ID: started.TurnID, Text: text, Session: info})
+		s.run(ctx, Turn{
+			ID: started.TurnID, Text: text, Session: info,
+			Events: func() []protocol.Event { return s.log.Replay(1) },
+			Ask: func(ctx context.Context, req protocol.ApprovalRequest) (bool, bool, error) {
+				req.TurnID = started.TurnID
+				return s.ask(ctx, req)
+			},
+		})
 	}()
 	return started, nil
 }
@@ -270,15 +295,19 @@ func (s *Store) beginTurn() bool {
 func (s *Session) run(ctx context.Context, turn Turn) {
 	defer s.store.turns.Done()
 
+	recording := context.WithoutCancel(ctx)
 	err := s.store.cfg.Runner.Run(ctx, turn, func(typ protocol.EventType, payload any) error {
-		_, err := s.log.Append(ctx, typ, payload)
+		_, err := s.log.Append(recording, typ, payload)
 		return err
 	})
 
 	cancelled := ctx.Err() != nil
-	ctx = context.WithoutCancel(ctx) // the end of the turn is always recorded
+	ctx = recording
 	reason := protocol.ReasonDone
+	var stopped Stopped
 	switch {
+	case errors.As(err, &stopped):
+		reason = string(stopped)
 	case err != nil && cancelled:
 		reason = protocol.ReasonInterrupted
 	case err != nil:

@@ -23,7 +23,8 @@ func TestRun(t *testing.T) {
 		{name: "unknown flag", args: []string{"--bogus"}, wantCode: 2, wantStderr: "bogus"},
 		{name: "version flag prints the version", args: []string{"--version"}, wantStdout: want},
 		{name: "unknown argument fails and names it", args: []string{"bogus"}, wantCode: 2, wantStderr: `"bogus"`},
-		{name: "serve without a model says so", args: []string{"serve"}, wantCode: 2, wantStderr: "--scripted"},
+		{name: "serve without a key says where it goes", args: []string{"serve"}, wantCode: 1, wantStderr: "DCODE_API_KEY"},
+		{name: "serve with no time to answer", args: []string{"serve", "--scripted", "--approval-timeout", "0s"}, wantCode: 2, wantStderr: "approval-timeout"},
 		{name: "serve with an unknown flag", args: []string{"serve", "--bogus"}, wantCode: 2, wantStderr: "bogus"},
 		{name: "serve with an extra argument", args: []string{"serve", "--scripted", "extra"}, wantCode: 2, wantStderr: `"extra"`},
 		{name: "serve on a path it cannot use", args: []string{"serve", "--scripted", "--socket", "/nowhere/s"}, wantCode: 1, wantStderr: "/nowhere/s"},
@@ -31,6 +32,8 @@ func TestRun(t *testing.T) {
 	}
 
 	t.Setenv("DCODE_STATE_DIR", t.TempDir())
+	t.Setenv("DCODE_CONFIG_DIR", t.TempDir())
+	t.Setenv("DCODE_API_KEY", "")
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer

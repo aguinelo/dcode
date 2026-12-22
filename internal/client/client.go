@@ -86,6 +86,12 @@ func (c *Client) Interrupt(ctx context.Context, id string) error {
 	return c.call(ctx, http.MethodPost, sessionPath(id, "/interrupt"), nil, nil)
 }
 
+// Resolve answers a question of the running turn.
+func (c *Client) Resolve(ctx context.Context, id, approvalID string, decision protocol.ApprovalDecision) error {
+	path := sessionPath(id, "/approvals/"+url.PathEscape(approvalID))
+	return c.call(ctx, http.MethodPost, path, protocol.ResolveApprovalRequest{Decision: decision}, nil)
+}
+
 func sessionPath(id, rest string) string { return "/sessions/" + url.PathEscape(id) + rest }
 
 func (c *Client) call(ctx context.Context, method, path string, in, out any) error {

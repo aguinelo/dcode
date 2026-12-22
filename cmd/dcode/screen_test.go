@@ -15,9 +15,11 @@ func TestConnect(t *testing.T) {
 	t.Cleanup(func() { os.RemoveAll(dir) })
 	socket := filepath.Join(dir, "s")
 	t.Setenv("DCODE_STATE_DIR", filepath.Join(dir, "state"))
+	t.Setenv("DCODE_CONFIG_DIR", t.TempDir())
+	t.Setenv("DCODE_API_KEY", "")
 
-	if _, err := connect(t.Context(), socket, false); err == nil || !strings.Contains(err.Error(), "--scripted") {
-		t.Errorf("without a daemon or a script: %v", err)
+	if _, err := connect(t.Context(), socket, false); err == nil || !strings.Contains(err.Error(), "DCODE_API_KEY") {
+		t.Errorf("without a daemon or a key: %v", err)
 	}
 	inside, err := connect(t.Context(), socket, true)
 	if err != nil {

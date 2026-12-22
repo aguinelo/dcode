@@ -10,24 +10,22 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
-	"github.com/aguinelo/dcode/internal/scripted"
 	"github.com/aguinelo/dcode/internal/server"
+	"github.com/aguinelo/dcode/internal/session"
 	"github.com/aguinelo/dcode/internal/version"
 )
 
 const usage = `usage: dcode [--scripted] [-c | -r]   open the screen in this directory
-       dcode serve --scripted [--socket path]
+       dcode serve [--scripted] [--socket path] [--approval-timeout time]
        dcode --version
 
   -c, --continue   go on with the latest conversation
   -r, --resume     choose a conversation to go on with
   --scripted       answer from a fixed script instead of a model
-`
 
-// scriptDelay is slow enough for a person to see the text arrive.
-const scriptDelay = 60 * time.Millisecond
+The key of the model goes in DCODE_API_KEY. DCODE_MODEL chooses the model.
+`
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -60,6 +58,7 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	useScript := flags.Bool("scripted", false, "answer every turn from a fixed script instead of a model")
 	socket := flags.String("socket", server.SocketPath(os.Getenv), "path of the unix socket")
+	timeout := flags.Duration("approval-timeout", session.DefaultApprovalTimeout, "how long a question waits before the answer is no")
 	if err := flags.Parse(args); err != nil {
 		return 2 // flags already said why
 	}
@@ -67,9 +66,15 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "dcode serve: unknown argument %q\n%s", flags.Arg(0), usage)
 		return 2
 	}
-	if !*useScript {
-		fmt.Fprint(stderr, "dcode serve: no model is supported yet; use --scripted to serve a fixed script\n")
+	if *timeout <= 0 {
+		fmt.Fprintf(stderr, "dcode serve: --approval-timeout has to be more than zero, not %s\n", *timeout)
 		return 2
+	}
+	log := slog.New(slog.NewTextHandler(stderr, nil))
+	model, runner, err := answerer(os.Getenv, *useScript, log)
+	if err != nil {
+		fmt.Fprintf(stderr, "dcode serve: %v\n", err)
+		return 1
 	}
 	state, err := server.StateDir(os.Getenv)
 	if err != nil {
@@ -80,12 +85,17 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	err = server.Run(ctx, server.Config{
 		Socket:   *socket,
 		StateDir: state,
-		Model:    scripted.Model,
-		Runner:   scripted.Runner{Delay: scriptDelay},
-		Log:      slog.New(slog.NewTextHandler(stderr, nil)),
+		Model:    model,
+		Runner:   runner,
+		Log:      log,
 		Ready: func() {
-			fmt.Fprintf(stdout, "dcode: listening on %s (scripted answers, not a model)\n", *socket)
+			who := model
+			if *useScript {
+				who = "scripted answers, not a model"
+			}
+			fmt.Fprintf(stdout, "dcode: listening on %s (%s)\n", *socket, who)
 		},
+		ApprovalTimeout: *timeout,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "dcode serve: %v\n", err)

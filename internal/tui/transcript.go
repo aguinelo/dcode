@@ -3,8 +3,11 @@ package tui
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -17,8 +20,9 @@ const (
 	fromPerson entryKind = iota
 	fromModel
 	toolCall
-	failure // a session.error
-	ending  // why a turn did not simply finish
+	failure  // a session.error
+	ending   // why a turn did not simply finish
+	question // whether a command may run
 )
 
 // entry is one item of the conversation.
@@ -34,6 +38,11 @@ type entry struct {
 	id, tool, target string
 	path             bool // target is a path
 	cut              bool
+
+	// Of a question, with id and text, the command. It is done once answered,
+	// and ok if the answer was yes.
+	expires time.Time
+	late    bool // the answer was that nobody answered
 
 	drawn drawn
 }
@@ -105,6 +114,25 @@ func (t *transcript) fold(e protocol.Event) error {
 			}
 		}
 		return fmt.Errorf("no call %q", p.ToolCallID)
+	case protocol.EventApprovalRequired:
+		var p protocol.ApprovalRequest
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.entries = append(t.entries, entry{kind: question, id: p.ApprovalID, text: p.Command, expires: p.ExpiresAt})
+	case protocol.EventApprovalResolved:
+		var p protocol.ApprovalResolved
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		for i := len(t.entries) - 1; i >= 0; i-- {
+			if q := &t.entries[i]; q.kind == question && q.id == p.ApprovalID {
+				q.done, q.ok = true, p.Decision == protocol.DecisionAllow
+				q.late = !q.ok && !e.At.Before(q.expires)
+				return nil
+			}
+		}
+		return fmt.Errorf("no question %q", p.ApprovalID)
 	case protocol.EventSessionError:
 		var p protocol.Error
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
@@ -143,6 +171,17 @@ func (t *transcript) current() *entry {
 	return nil
 }
 
+// asking returns the question that waits for an answer, or nil. One of a turn
+// that ended waits for nothing.
+func (t *transcript) asking() *entry {
+	if n := len(t.entries); t.running && n > 0 {
+		if q := &t.entries[n-1]; q.kind == question && !q.done {
+			return q
+		}
+	}
+	return nil
+}
+
 // target names what a call works on, from the input fields the tools use.
 func target(input json.RawMessage) (name string, path bool) {
 	var fields map[string]any
@@ -167,6 +206,22 @@ func clean(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// exposed returns text with every character that a terminal would not show, or
+// would use to show something else, written as an escape. A person who approves
+// a command has to see the one that runs.
+func exposed(s string, ascii bool) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '\n', r == ' ', r < 0x7f && unicode.IsPrint(r), !ascii && r != utf8.RuneError && unicode.IsPrint(r) && ansi.StringWidth(string(r)) > 0:
+			b.WriteRune(r)
+		default:
+			b.WriteString(strings.Trim(strconv.QuoteRuneToASCII(r), "'"))
+		}
+	}
+	return b.String()
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(clean(s)), " ") }

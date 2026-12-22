@@ -45,12 +45,21 @@ func (m *model) flow() []string {
 			m.folded(turn, add)
 		} else {
 			for i := range turn {
-				add(m.draw(&turn[i]), i > 0 && turn[i].kind == toolCall && turn[i-1].kind == toolCall)
+				add(m.draw(&turn[i]), i > 0 && m.joins(&turn[i-1], &turn[i]))
 			}
 		}
 		start = end
 	}
 	return lines
+}
+
+// joins reports whether an item goes right under the one before it: an action
+// after another, and the answer to a question about it.
+func (m *model) joins(before, e *entry) bool {
+	acts := func(e *entry) bool {
+		return e.kind == toolCall || e.kind == question && !m.expanded && m.talk.asking() != e
+	}
+	return acts(before) && acts(e)
 }
 
 // folds reports whether a turn is shown as its question and its answer. Only a
@@ -116,7 +125,7 @@ func (m *model) draw(e *entry) []string {
 		return e.drawn.lines
 	}
 	lines := m.drawEntry(e, width)
-	if e.kind != toolCall || e.done {
+	if e.done || e.kind != toolCall && e.kind != question {
 		e.drawn = drawn{lines, width, m.expanded}
 	}
 	return lines
@@ -144,8 +153,16 @@ func (m *model) drawEntry(e *entry, width int) []string {
 			reason = m.words.Refused
 		case protocol.ReasonDaemonRestart:
 			reason = m.words.Restarted
+		case protocol.ReasonMaxIterations:
+			reason = m.words.TooManyRounds
+		case protocol.ReasonRepeatLoop:
+			reason = m.words.Repeated
+		case protocol.ReasonMaxTokens:
+			reason = m.words.CutAnswer
 		}
 		return marked(" ", m.wrap(reason, width-2), look, dim)
+	case question:
+		return m.drawQuestion(e, width)
 	}
 
 	mark, r := m.marks.Spinner[m.frame%len(m.marks.Spinner)], accent
@@ -187,6 +204,35 @@ func (m *model) drawEntry(e *entry, width int) []string {
 		lines = append(lines, indent+look.paint(dim, fmt.Sprintf(m.words.MoreLines, more)))
 	}
 	return lines
+}
+
+// drawQuestion shows the whole command while it waits for an answer, and in
+// the detailed view. After the answer, the line of the call already names it.
+func (m *model) drawQuestion(e *entry, width int) []string {
+	look, waits := m.opts.Look, m.talk.asking() == e
+	answer := m.words.Denied
+	switch {
+	case e.ok:
+		answer = m.words.Allowed
+	case e.late:
+		answer = m.words.NoAnswer
+	}
+	indent := strings.Repeat(" ", 2+labelWidth)
+	if !waits && !m.expanded {
+		return []string{indent + look.paint(dim, answer)}
+	}
+	lines := []string{look.paint(accent, m.marks.Ask) + " " + look.paint(strong, m.words.MayRun)}
+	for _, line := range m.wrap(exposed(e.text, look.ASCII), width-4) {
+		lines = append(lines, "    "+line)
+	}
+	if waits {
+		keys := m.words.Answers
+		if over := len(lines) + 1 - m.flowHeight(); over > 0 { // approving what is out of sight would be blind
+			keys += "   " + fmt.Sprintf(m.words.MoreUp, over)
+		}
+		return append(lines, "  "+keys)
+	}
+	return append(lines, "  "+look.paint(dim, answer))
 }
 
 // result says in a few words how a call ended.

@@ -13,7 +13,6 @@ import (
 	"github.com/charmbracelet/x/term"
 
 	"github.com/aguinelo/dcode/internal/client"
-	"github.com/aguinelo/dcode/internal/scripted"
 	"github.com/aguinelo/dcode/internal/server"
 	"github.com/aguinelo/dcode/internal/tui"
 	"github.com/aguinelo/dcode/internal/version"
@@ -101,14 +100,15 @@ type daemon struct {
 }
 
 // connect finds the daemon on socket. If there is none it starts one that
-// lives as long as this program, which today can only answer from a script.
+// lives as long as this program.
 func connect(ctx context.Context, socket string, useScript bool) (*daemon, error) {
 	d := &daemon{client: client.New(socket), stop: func() error { return nil }}
 	if d.client.Alive(ctx) {
 		return d, nil
 	}
-	if !useScript {
-		return nil, fmt.Errorf("no model is supported yet; use --scripted to see the screen answer from a fixed script")
+	// Before anything is created: without a key there is nothing to run.
+	if _, _, err := answerer(os.Getenv, useScript, slog.New(slog.DiscardHandler)); err != nil {
+		return nil, err
 	}
 	state, err := server.StateDir(os.Getenv)
 	if err != nil {
@@ -122,14 +122,19 @@ func connect(ctx context.Context, socket string, useScript bool) (*daemon, error
 	if err != nil {
 		return nil, fmt.Errorf("open the daemon log: %w", err)
 	}
+	logger := slog.New(slog.NewTextHandler(log, nil))
+	model, runner, err := answerer(os.Getenv, useScript, logger)
+	if err != nil {
+		log.Close()
+		return nil, err
+	}
 
 	running, cancel := context.WithCancel(context.WithoutCancel(ctx)) // the screen stops first
 	ready, ended, gone := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	var result error // set before ended closes
 	go func() {
 		result = server.Run(running, server.Config{
-			Socket: socket, StateDir: state, Model: scripted.Model, Runner: scripted.Runner{Delay: scriptDelay},
-			Log: slog.New(slog.NewTextHandler(log, nil)), Ready: func() { close(ready) },
+			Socket: socket, StateDir: state, Model: model, Runner: runner, Log: logger, Ready: func() { close(ready) },
 		})
 		log.Close()
 		gone <- result

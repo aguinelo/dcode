@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -9,6 +10,9 @@ import (
 )
 
 func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
+	now := m.opts.Now()
+	settled := now.Sub(m.busy) >= calm
+	m.busy = now
 	warned := m.quitting
 	m.quitting, m.problem = false, ""
 	key := msg.String()
@@ -24,6 +28,9 @@ func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
 	}
 
 	empty := m.input.Value() == ""
+	if m.asked() {
+		return m.pressedAsked(key, settled)
+	}
 	switch key {
 	case "enter":
 		return m.enter()
@@ -40,14 +47,8 @@ func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
 		m.queueToLine()
 	case "tab":
 		m.expanded = !m.expanded
-	case "pgup":
-		m.scroll(-max(1, m.flowHeight()-2))
-	case "pgdown":
-		m.scroll(max(1, m.flowHeight()-2))
-	case "home":
-		m.pinned, m.top = true, 0
-	case "end":
-		m.pinned = false
+	case "pgup", "pgdown", "home", "end":
+		m.move(key)
 	default:
 		switch {
 		case empty && key == "?":
@@ -61,6 +62,59 @@ func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+func (m *model) move(key string) {
+	switch page := max(1, m.flowHeight()-2); key {
+	case "pgup":
+		m.scroll(-page)
+	case "pgdown":
+		m.scroll(page)
+	case "home":
+		m.pinned, m.top = true, 0
+	case "end":
+		m.pinned = false
+	}
+}
+
+// asked reports whether a question has the keyboard.
+func (m *model) asked() bool { return !m.help && !m.choosing && m.talk.asking() != nil }
+
+// calm is how long the keyboard has to be quiet, and the question on screen,
+// before a key answers it. Without it, someone in the middle of a word when the
+// question comes would approve a command by writing an "a".
+const calm = 500 * time.Millisecond
+
+// pressedAsked handles a key while a question waits. Nothing typed reaches the
+// input, and only one key says yes.
+func (m *model) pressedAsked(key string, settled bool) tea.Cmd {
+	decision := protocol.DecisionDeny
+	switch key {
+	case "a":
+		decision = protocol.DecisionAllow
+	case "d", "enter", "esc":
+	case "ctrl+c":
+		return m.stop(false, false)
+	case "tab":
+		m.expanded = !m.expanded
+		return nil
+	case "up":
+		m.scroll(-1)
+		return nil
+	case "down":
+		m.scroll(1)
+		return nil
+	default:
+		m.move(key)
+		return nil
+	}
+	q := m.talk.asking().id
+	if !settled || m.answering == q {
+		return nil
+	}
+	m.answering = q
+	id := m.talk.session.ID
+	return func() tea.Msg { return answeredMsg{q, m.opts.Daemon.Resolve(m.ctx, id, q, decision)} }
 }
 
 func (m *model) edit(msg tea.Msg) tea.Cmd {

@@ -59,6 +59,12 @@ func TestRender_Golden(t *testing.T) {
 			s.typed("roda com -race")
 			s.key(tea.KeyEnter)
 		}},
+		{"asking", 100, 24, Look{}, func(s *screen) {
+			startTurn(s.daemon, "a", "roda os testes")
+			call(s.daemon, "a", "c3", "bash", `{"command":"go test -race ./..."}`)
+			ask(s.daemon, "a", "q1", "go test -race ./...")
+			s.shows("Esperando")
+		}},
 		{"help", 100, 24, Look{}, func(s *screen) { s.typed("?") }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

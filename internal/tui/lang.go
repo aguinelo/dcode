@@ -17,6 +17,9 @@ type text struct {
 	Ask                                         string // takes the workspace
 	Working, Interrupted, Refused               string
 	Restarted, Stop, Interrupting, QuitAgain    string
+	TooManyRounds, Repeated, CutAnswer          string
+	MayRun, Answers, Waiting, AnswerFirst       string
+	Allowed, Denied, NoAnswer                   string
 	Action, Actions                             string // Action takes a duration; Actions a number and a duration
 	QueueHint, Below, Line, Lines, MoreLines    string // Below, Lines and MoreLines take a number
 	Cut, Scripted, Opening, Disconnected        string
@@ -37,6 +40,11 @@ var languages = map[string]text{
 		Ask:     "O que vamos mudar em %s?",
 		Working: "Trabalhando", Interrupted: "turno interrompido",
 		Refused: "o modelo recusou responder", Restarted: "o daemon parou no meio deste turno",
+		TooManyRounds: "o turno chegou ao limite de rodadas; mande continuar se quiser que ele siga",
+		Repeated:      "o modelo repetia a mesma ação, então o turno parou",
+		CutAnswer:     "a resposta chegou ao tamanho máximo e foi cortada",
+		MayRun:        "Rodar este comando?", Answers: "a permite   d nega", Waiting: "Esperando sua resposta", AnswerFirst: "responda à pergunta acima",
+		Allowed: "você permitiu", Denied: "negado", NoAnswer: "negado, ninguém respondeu a tempo",
 		Stop: "^C interrompe", Interrupting: "interrompendo", QuitAgain: "^C de novo para sair",
 		Action: "1 ação em %s", Actions: "%d ações em %s",
 		QueueHint: "na fila, Esc traz de volta", Below: "%d linhas abaixo   End volta ao fim",
@@ -63,6 +71,11 @@ var languages = map[string]text{
 		Ask:     "What shall we change in %s?",
 		Working: "Working", Interrupted: "turn interrupted",
 		Refused: "the model refused to answer", Restarted: "the daemon stopped in the middle of this turn",
+		TooManyRounds: "the turn reached its limit of rounds; say continue if you want it to go on",
+		Repeated:      "the model kept repeating the same action, so the turn stopped",
+		CutAnswer:     "the answer reached its maximum size and was cut",
+		MayRun:        "Run this command?", Answers: "a allows   d denies", Waiting: "Waiting for your answer", AnswerFirst: "answer the question above",
+		Allowed: "you allowed it", Denied: "denied", NoAnswer: "denied, nobody answered in time",
 		Stop: "^C interrupts", Interrupting: "interrupting", QuitAgain: "^C again to quit",
 		Action: "1 action in %s", Actions: "%d actions in %s",
 		QueueHint: "queued, Esc brings it back", Below: "%d lines below   End goes back",

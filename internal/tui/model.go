@@ -27,6 +27,7 @@ type Daemon interface {
 	Conversations(ctx context.Context, workspace string) ([]protocol.Conversation, error)
 	Submit(ctx context.Context, id, text string) error
 	Interrupt(ctx context.Context, id string) error
+	Resolve(ctx context.Context, id, approvalID string, decision protocol.ApprovalDecision) error
 	Follow(ctx context.Context, id string, from uint64, onEvent func(protocol.Event), onLink func(error)) error
 }
 
@@ -72,8 +73,12 @@ type (
 		err    error
 	}
 	interruptedMsg struct{ err error }
-	goneMsg        struct{ err error }
-	tickMsg        struct{}
+	answeredMsg    struct {
+		question string
+		err      error
+	}
+	goneMsg struct{ err error }
+	tickMsg struct{}
 )
 
 type model struct {
@@ -93,6 +98,8 @@ type model struct {
 	link         error // why there is no connection now
 	sending      bool  // a turn was sent and has not started
 	interrupting bool
+	answering    string    // the question whose answer was sent
+	busy         time.Time // the last key, or the last question to arrive
 	ticking      bool
 	frame        int
 
@@ -227,6 +234,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if msg.err != nil {
 			m.problem, m.interrupting = msg.err.Error(), false
 		}
+	case answeredMsg:
+		if msg.err != nil && m.answering == msg.question {
+			m.problem, m.answering = msg.err.Error(), ""
+		}
 	case goneMsg:
 		m.fatal = fmt.Errorf("the daemon stopped: %w", msg.err)
 		return tea.Quit
@@ -235,6 +246,9 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.frame++
 		return m.tick()
 	case tea.PasteMsg:
+		if m.asked() {
+			return nil
+		}
 		if m.choosing {
 			m.setFilter(m.filter + oneLine(msg.Content))
 			return nil
@@ -292,6 +306,8 @@ func (m *model) streamed(items []streamItem) tea.Cmd {
 		switch item.event.Type {
 		case protocol.EventTurnStarted:
 			m.sending, m.notice, changed = false, "", true
+		case protocol.EventApprovalRequired:
+			m.pinned, m.help, m.choosing, m.busy = false, false, false, m.opts.Now()
 		case protocol.EventTurnCompleted:
 			m.interrupting, changed = false, true
 			// After a turn that went wrong, what was queued may no longer be

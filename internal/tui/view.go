@@ -51,7 +51,7 @@ func (m *model) View() tea.View {
 	v := tea.NewView(strings.Join(lines, "\n"))
 	v.AltScreen = true
 	v.WindowTitle = m.title()
-	if x += m.margin(); !m.help && y >= 0 && y < m.height && x < m.width {
+	if x += m.margin(); !m.help && !m.asked() && y >= 0 && y < m.height && x < m.width {
 		v.Cursor = tea.NewCursor(x, y)
 	}
 	return v
@@ -140,6 +140,9 @@ func (m *model) inputRows() (rows []string, x, y int) {
 		if m.talk.running {
 			hint = m.words.PlaceholderBusy
 		}
+		if m.asked() {
+			hint = m.words.AnswerFirst
+		}
 		return []string{look.paint(dim, ansi.Truncate(hint, width, ""))}, 0, 0
 	}
 	for _, row := range strings.Split(ansi.Strip(m.input.View()), "\n") {
@@ -191,7 +194,9 @@ func (m *model) activity() string {
 		left = look.paint(bad, m.marks.Fail+" "+m.words.Disconnected)
 	case m.talk.running:
 		doing, target := m.words.Working, ""
-		if c := m.talk.current(); c != nil {
+		if m.talk.asking() != nil {
+			doing = m.words.Waiting
+		} else if c := m.talk.current(); c != nil {
 			_, doing = m.words.tool(c.tool)
 			target = " " + m.shorten(c.target, c.path, room-ansi.StringWidth(doing)-1)
 		}
@@ -218,6 +223,8 @@ func (m *model) footer() string {
 	hint := m.words.Hint
 	if m.choosing {
 		hint = m.words.ListHint
+	} else if m.asked() {
+		hint = "" // the question says its own keys
 	}
 	room, left := m.inner()-2-ansi.StringWidth(right)-3, ""
 	for _, part := range strings.Split(hint, "   ") {
