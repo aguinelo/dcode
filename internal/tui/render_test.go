@@ -51,6 +51,7 @@ func TestRender_Golden(t *testing.T) {
 		{"ascii", 100, 24, Look{ASCII: true}, nil},
 		{"color", 120, 30, Look{Color: true}, nil},
 		{"choosing", 80, 24, Look{}, func(s *screen) { s.ctrl('r'); s.settle() }},
+		{"verdict", 80, 24, Look{}, func(s *screen) { s.typed("/verdict"); s.key(tea.KeyEnter) }},
 		{"expanded", 100, 24, Look{}, func(s *screen) { s.key(tea.KeyTab) }},
 		{"working", 100, 24, Look{}, func(s *screen) {
 			startTurn(s.daemon, "a", "agora conserta")

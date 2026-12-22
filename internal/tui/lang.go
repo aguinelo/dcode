@@ -28,6 +28,10 @@ type text struct {
 	HelpSend, HelpNewline, HelpStop, HelpScroll string
 	HelpEnds, HelpExpand, HelpSessions          string
 	HelpQueue, HelpQuit, HelpClose              string
+	HelpNote, HelpVerdict                       string
+	HowDidItGo, Solved, Fixed, Abandoned        string
+	NoVerdict, Judged, JudgedNow                string // Judged and JudgedNow come before a verdict
+	Noted, EmptyNote, NoTalkYet                 string
 	Read, Search, List, Edit, Write, Run        string // a tool's name and what it is doing
 }
 
@@ -61,7 +65,11 @@ var languages = map[string]text{
 		HelpSessions: "Escolhe outra conversa. Escreva para filtrar",
 		HelpQueue:    "Traz a fila de volta para a linha", HelpQuit: "Sai. A conversa fica gravada",
 		HelpClose: "Qualquer tecla volta para a conversa",
-		Read:      "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
+		HelpNote:  "Grava o que você escrever depois. O modelo não lê", HelpVerdict: "Diz como a conversa terminou, ou muda o que foi dito",
+		HowDidItGo: "Como terminou esta conversa?", Solved: "resolveu", Fixed: "resolveu com correção", Abandoned: "abandonou",
+		NoVerdict: "outra tecla segue sem responder", Judged: "veredito gravado:", JudgedNow: "agora:",
+		Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
+		Read: "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
 		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando",
 	},
 	"en": {
@@ -93,7 +101,11 @@ var languages = map[string]text{
 		HelpSessions: "Chooses another conversation. Type to filter",
 		HelpQueue:    "Brings the queue back to the line", HelpQuit: "Quits. The conversation stays recorded",
 		HelpClose: "Any key goes back to the conversation",
-		Read:      "Read|Reading", Search: "Search|Searching", List: "List|Listing",
+		HelpNote:  "Records what you write after it. The model does not read it", HelpVerdict: "Says how the conversation went, or changes what was said",
+		HowDidItGo: "How did this conversation go?", Solved: "solved", Fixed: "solved after a fix", Abandoned: "abandoned",
+		NoVerdict: "any other key goes on without answering", Judged: "verdict recorded:", JudgedNow: "now:",
+		Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
+		Read: "Read|Reading", Search: "Search|Searching", List: "List|Listing",
 		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running",
 	},
 }

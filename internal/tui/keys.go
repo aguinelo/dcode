@@ -14,10 +14,13 @@ func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
 	settled := now.Sub(m.busy) >= calm
 	m.busy = now
 	warned := m.quitting
-	m.quitting, m.problem = false, ""
+	m.quitting, m.problem, m.done = false, "", ""
 	key := msg.String()
+	if m.judging.open {
+		return m.pressedJudging(key)
+	}
 	if key == "ctrl+d" {
-		return tea.Quit
+		return m.quit()
 	}
 	if m.help {
 		m.help = false
@@ -128,6 +131,9 @@ func (m *model) enter() tea.Cmd {
 	if text == "" {
 		return nil
 	}
+	if cmd, ours := m.command(text); ours {
+		return cmd
+	}
 	m.input.Reset()
 	m.queue = append(m.queue, text)
 	if m.homeless() {
@@ -150,7 +156,7 @@ func (m *model) stop(empty, warned bool) tea.Cmd {
 	case !empty:
 		m.input.Reset()
 	case warned:
-		return tea.Quit
+		return m.quit()
 	default:
 		m.quitting = true
 	}
@@ -200,7 +206,7 @@ func (m *model) pressedChoosing(key string, msg tea.KeyPressMsg) tea.Cmd {
 		}
 		m.choosing = false
 		if id := found[m.chosen].ID; id != m.talk.session.ID {
-			return m.open(id, false)
+			return m.leave(func() tea.Cmd { return m.open(id, false) })
 		}
 	case "esc", "ctrl+c":
 		if m.filter != "" && key == "esc" {

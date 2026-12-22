@@ -30,6 +30,8 @@ type fakeDaemon struct {
 	interrupted int
 	answers     []string // question and decision
 	answerErr   error
+	feedback    []string // session and what was said of it
+	feedbackErr error
 	created     int
 	createErr   error
 	submitErr   error
@@ -96,6 +98,23 @@ func (d *fakeDaemon) Resolve(_ context.Context, id, approvalID string, decision 
 	defer d.mu.Unlock()
 	d.answers = append(d.answers, id+" "+approvalID+" "+string(decision))
 	return d.answerErr
+}
+
+func (d *fakeDaemon) Note(_ context.Context, id, text string) error {
+	return d.hear(id + " note " + text)
+}
+
+func (d *fakeDaemon) Judge(_ context.Context, id string, v protocol.Verdict) error {
+	return d.hear(id + " " + string(v))
+}
+
+func (d *fakeDaemon) hear(said string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.feedbackErr == nil {
+		d.feedback = append(d.feedback, said)
+	}
+	return d.feedbackErr
 }
 
 func (d *fakeDaemon) answered() []string {

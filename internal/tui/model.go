@@ -28,6 +28,8 @@ type Daemon interface {
 	Submit(ctx context.Context, id, text string) error
 	Interrupt(ctx context.Context, id string) error
 	Resolve(ctx context.Context, id, approvalID string, decision protocol.ApprovalDecision) error
+	Note(ctx context.Context, id, text string) error
+	Judge(ctx context.Context, id string, v protocol.Verdict) error
 	Follow(ctx context.Context, id string, from uint64, onEvent func(protocol.Event), onLink func(error)) error
 }
 
@@ -107,7 +109,9 @@ type model struct {
 	input    textarea.Model
 	queue    []string
 	problem  string // the last thing that went wrong, until the next key
+	done     string // what was just recorded, until the next key
 	notice   string
+	judging  judging
 	quitting bool // ^C was pressed once on an empty line
 	help     bool
 	expanded bool
@@ -190,7 +194,7 @@ func (m *model) open(id string, fresh bool) tea.Cmd {
 		m.queueToLine() // it was meant for the session being left
 	}
 	m.opening++
-	m.talk, m.fresh, m.link = transcript{}, fresh, nil
+	m.talk, m.fresh, m.link, m.judging = transcript{}, fresh, nil, judging{}
 	m.sending, m.interrupting, m.pinned, m.choosing, m.waiting = false, false, false, false, false
 	m.follow = startFollowing(m.ctx, m.opts.Daemon, id)
 	return m.follow.next
@@ -240,6 +244,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if msg.err != nil && m.answering == msg.question {
 			m.problem, m.answering = msg.err.Error(), ""
 		}
+	case feedbackMsg:
+		return m.told(msg)
 	case goneMsg:
 		m.fatal = fmt.Errorf("the daemon stopped: %w", msg.err)
 		return tea.Quit
@@ -248,7 +254,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.frame++
 		return m.tick()
 	case tea.PasteMsg:
-		if m.asked() {
+		if m.asked() || m.judging.open {
 			return nil
 		}
 		if m.choosing {

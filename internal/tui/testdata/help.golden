@@ -3,8 +3,6 @@
 
 
 
-
-
     Enter                       Envia a mensagem
     Shift+Enter  Alt+Enter  ^J  Quebra a linha sem enviar
     ^C                          Interrompe o turno. Sem turno, limpa a linha; de novo, sai
@@ -14,6 +12,8 @@
     PgUp  PgDn  ↑  ↓            Rolam a conversa
     Home  End                   Começo e fim da conversa
     ^D                          Sai. A conversa fica gravada
+    /note                       Grava o que você escrever depois. O modelo não lê
+    /verdict                    Diz como a conversa terminou, ou muda o que foi dito
 
     Qualquer tecla volta para a conversa
 

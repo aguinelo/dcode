@@ -1,0 +1,132 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/aguinelo/dcode/internal/protocol"
+)
+
+// judging is the question of how the conversation went, while it is open.
+type judging struct {
+	open bool
+	then func() tea.Cmd // what waits for the answer; nil if nothing does
+}
+
+type feedbackMsg struct {
+	follow *follower
+	undo   func()         // when it was not recorded
+	done   string         // what to say when it was
+	then   func() tea.Cmd // what waited for it
+	err    error
+}
+
+// leave does what takes the person away from the conversation. If a file was
+// changed and nobody said how it went, it asks first.
+func (m *model) leave(then func() tea.Cmd) tea.Cmd {
+	if !m.talk.changed || m.talk.running || m.follow == nil || m.link != nil {
+		return then()
+	}
+	m.help, m.choosing = false, false
+	m.judging = judging{true, then}
+	return nil
+}
+
+func (m *model) quit() tea.Cmd { return m.leave(func() tea.Cmd { return tea.Quit }) }
+
+// pressedJudging handles a key while the question is open. Any key that is not
+// an answer goes on without one.
+func (m *model) pressedJudging(key string) tea.Cmd {
+	then := m.judging.then
+	m.judging = judging{}
+	for i, v := range protocol.Verdicts {
+		if key != fmt.Sprint(i+1) {
+			continue
+		}
+		changed := m.talk.changed
+		m.talk.changed = false // so that leaving again does not ask again
+		return m.tell(feedbackMsg{
+			done: m.words.Judged + " " + m.words.verdict(v), then: then, undo: func() { m.talk.changed = changed },
+		}, func(id string) error { return m.opts.Daemon.Judge(m.ctx, id, v) })
+	}
+	if then == nil {
+		return nil
+	}
+	return then()
+}
+
+// command does what a line that is for dcode says. It reports false for a line
+// that is for the model.
+func (m *model) command(text string) (tea.Cmd, bool) {
+	name, rest := text, ""
+	if i := strings.IndexAny(text, " \t\n"); i >= 0 {
+		name, rest = text[:i], strings.TrimSpace(text[i:])
+	}
+	switch {
+	case name != "/note" && (name != "/verdict" || rest != ""):
+		return nil, false
+	case m.talk.session.ID == "":
+		m.problem = m.words.NoTalkYet
+		return nil, true
+	case name == "/verdict":
+		m.input.Reset()
+		m.judging.open = true
+		return nil, true
+	case rest == "":
+		m.problem = m.words.EmptyNote
+		m.input.Reset()
+		return nil, true
+	}
+	m.input.Reset()
+	return m.tell(feedbackMsg{done: m.words.Noted, undo: func() { m.addToLine(text) }},
+		func(id string) error { return m.opts.Daemon.Note(m.ctx, id, rest) }), true
+}
+
+func (m *model) tell(msg feedbackMsg, record func(id string) error) tea.Cmd {
+	msg.follow = m.follow
+	id := m.talk.session.ID
+	return func() tea.Msg {
+		msg.err = record(id)
+		return msg
+	}
+}
+
+func (m *model) told(msg feedbackMsg) tea.Cmd {
+	switch {
+	case msg.err != nil:
+		m.problem = msg.err.Error()
+		if msg.follow == m.follow {
+			msg.undo()
+		}
+	case msg.then != nil:
+		return msg.then()
+	default:
+		m.done = msg.done
+	}
+	return nil
+}
+
+func (m *model) judgingLines() []string {
+	look := m.opts.Look
+	now := ""
+	if v := m.talk.verdict; v != "" {
+		now = look.paint(dim, m.words.JudgedNow+" "+m.words.verdict(v))
+	}
+	var answers []string
+	for i, v := range protocol.Verdicts {
+		answers = append(answers, fmt.Sprintf("%d %s", i+1, m.words.verdict(v)))
+	}
+	lines := []string{spread("  "+look.paint(strong, m.words.HowDidItGo), now, m.inner())}
+	for _, line := range m.wrap(strings.Join(answers, "   "), m.inner()-2) {
+		lines = append(lines, "  "+line)
+	}
+	return lines
+}
+
+func (t text) verdict(v protocol.Verdict) string {
+	return map[protocol.Verdict]string{
+		protocol.VerdictSolved: t.Solved, protocol.VerdictFixed: t.Fixed, protocol.VerdictAbandoned: t.Abandoned,
+	}[v]
+}

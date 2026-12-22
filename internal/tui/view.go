@@ -51,7 +51,7 @@ func (m *model) View() tea.View {
 	v := tea.NewView(strings.Join(lines, "\n"))
 	v.AltScreen = true
 	v.WindowTitle = m.title()
-	if x += m.margin(); !m.help && !m.asked() && y >= 0 && y < m.height && x < m.width {
+	if x += m.margin(); !m.help && !m.asked() && !m.judging.open && y >= 0 && y < m.height && x < m.width {
 		v.Cursor = tea.NewCursor(x, y)
 	}
 	return v
@@ -102,7 +102,11 @@ func (m *model) bottom() (lines []string, x, y int) {
 	if !m.choosing {
 		lines = append(lines, m.queueLines()...)
 	}
-	lines = append(lines, m.activity())
+	if m.judging.open {
+		lines = append(lines, m.judgingLines()...)
+	} else {
+		lines = append(lines, m.activity())
+	}
 
 	rows, cx, cy := m.inputRows()
 	look, width := m.opts.Look, m.inner()
@@ -140,7 +144,7 @@ func (m *model) inputRows() (rows []string, x, y int) {
 		if m.talk.running {
 			hint = m.words.PlaceholderBusy
 		}
-		if m.asked() {
+		if m.asked() || m.judging.open {
 			hint = m.words.AnswerFirst
 		}
 		return []string{look.paint(dim, ansi.Truncate(hint, width, ""))}, 0, 0
@@ -190,6 +194,8 @@ func (m *model) activity() string {
 		left = "  " + m.words.QuitAgain
 	case m.problem != "":
 		left = look.paint(bad, m.marks.Fail+" "+m.shorten(oneLine(m.problem), false, room))
+	case m.done != "":
+		left = look.paint(good, m.marks.Done) + " " + m.done
 	case m.link != nil:
 		left = look.paint(bad, m.marks.Fail+" "+m.words.Disconnected)
 	case m.talk.running:
@@ -221,7 +227,9 @@ func (m *model) footer() string {
 		right, shown = m.words.Scripted, plain
 	}
 	hint := m.words.Hint
-	if m.choosing {
+	if m.judging.open {
+		hint = m.words.NoVerdict
+	} else if m.choosing {
 		hint = m.words.ListHint
 	} else if m.asked() {
 		hint = "" // the question says its own keys
@@ -299,6 +307,8 @@ func (m *model) helpLines() []string {
 		{"PgUp  PgDn  ↑  ↓", m.words.HelpScroll},
 		{"Home  End", m.words.HelpEnds},
 		{"^D", m.words.HelpQuit},
+		{"/note", m.words.HelpNote},
+		{"/verdict", m.words.HelpVerdict},
 	} {
 		lines = append(lines, fmt.Sprintf("  %-28s%s", row[0], row[1]))
 	}

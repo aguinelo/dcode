@@ -1,0 +1,24 @@
+
+
+
+
+
+
+
+
+
+  ❯ conserta o teste
+
+  ✗ Rodar     go test ./...                                              0,0 s
+              FAIL store_test.go:12
+              exit status 1
+
+    O teste falhou.
+    ▸ 2 ações em 0,0 s
+
+    Como terminou esta conversa?
+    1 resolveu   2 resolveu com correção   3 abandonou
+  ╭──────────────────────────────────────────────────────────────────────────╮
+  │ ❯ responda à pergunta acima                                              │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+    outra tecla segue sem responder                                 test-model

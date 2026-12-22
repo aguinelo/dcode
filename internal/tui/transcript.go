@@ -62,6 +62,8 @@ type transcript struct {
 	running bool
 	started time.Time // of the last turn
 	reason  string    // how the last turn ended
+	changed bool      // a file was changed and nobody has said yet how it went
+	verdict protocol.Verdict
 }
 
 func (t *transcript) apply(e protocol.Event) {
@@ -110,6 +112,7 @@ func (t *transcript) fold(e protocol.Event) error {
 			if c := &t.entries[i]; c.kind == toolCall && c.id == p.ToolCallID {
 				c.done, c.ok, c.cut, c.ended = true, p.OK, p.Truncated, e.At
 				c.text = strings.TrimRight(clean(p.Output), "\n")
+				t.changed = t.changed || p.OK && (c.tool == "edit" || c.tool == "write")
 				return nil
 			}
 		}
@@ -133,6 +136,12 @@ func (t *transcript) fold(e protocol.Event) error {
 			}
 		}
 		return fmt.Errorf("no question %q", p.ApprovalID)
+	case protocol.EventSessionVerdict:
+		var p protocol.VerdictGiven
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.changed, t.verdict = false, p.Verdict
 	case protocol.EventSessionError:
 		var p protocol.Error
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
