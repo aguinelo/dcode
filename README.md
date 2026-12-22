@@ -1,6 +1,6 @@
 <h1 align="center">dcode</h1>
 
-<p align="center"><strong>The terminal coding agent with rules enforced in code and every conversation measured.</strong></p>
+<p align="center"><strong>The coding agent that accounts for its work.</strong></p>
 
 <p align="center">
   <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/aguinelo/dcode"></a>
@@ -9,58 +9,55 @@
 
 <p align="center">English | <a href="README.pt-BR.md">Português</a></p>
 
-dcode takes a request in plain language, reads your project, edits the files and runs the commands until the task is done. Around the model there is a *harness* in Go that decides what it may do, records every step and adds up the cost. When the conversation ends, you know what was done, what you spent and whether it solved the problem.
+dcode is an open source AI agent that writes code in your terminal. You describe the bug or the feature, and it finds the files, writes the change and runs the tests. You approve every command before it runs, and you know what each task cost, in dollars.
+
+<p align="center"><a href="#install"><b>Install</b></a> &nbsp;|&nbsp; <a href="#why-dcode"><b>Why dcode</b></a> &nbsp;|&nbsp; <a href="#how-a-turn-works"><b>How it works</b></a> &nbsp;|&nbsp; <a href="#roadmap"><b>Roadmap</b></a></p>
 
 <p align="center"><img src="docs/assets/screen-approval.svg" width="820" alt="dcode in a terminal. It has read and edited total.py, and now asks whether it may run a Python command."></p>
 
 <p align="center"><sub>The real screen, recorded against a test server that plays the model.</sub></p>
 
-## What it does
+## Ask the way you would ask a colleague
 
-- Reads, writes and edits files and runs commands, right in your terminal.
-- Shows each action on the screen as it works, with the output one <kbd>Tab</kbd> away.
-- Keeps the conversation on disk as it happens. Close the terminal and pick it up later, where you stopped.
-- Takes new messages while it works and queues them.
-- Speaks English and Brazilian Portuguese in the interface.
-- Runs on macOS and Linux from one static binary, with nothing else to install.
+```text
+the total of the cart is wrong, find out why and fix it
+add an endpoint that exports the orders as CSV, with tests
+this test fails now and then in CI, find the cause
+explain how login works in this project
+```
 
-It works with Claude models today. The code that knows about a model family is separate from the rest, so another one can be added without touching the agent loop.
+## Why dcode
 
-## What makes it different
+A coding agent spends your money and changes your project. dcode was built to keep you in control of both.
 
-### Rules the model cannot forget
+### You know what it cost and whether it was worth it
 
-A rule that lives only in the prompt depends on the model remembering it, and in a long conversation it forgets. In dcode, whatever code can guarantee stays in code:
+Every task has its estimated cost in dollars. At the end you mark it as solved, solved after a fix, or abandoned. `dcode stats --days 7` shows the whole week, conversation by conversation, with the price next to the result. [See an example](#cost-and-usage).
 
-| When the model tries to | dcode |
-|---|---|
-| Edit a file it has not read | Refuses, and tells it to read first |
-| Edit a file that changed since it was read | Demands a new read, so your work is not overwritten |
-| Run a command | Shows the whole command and waits for your answer |
-| Touch files outside the project | Refuses |
-| Repeat the same call and get nowhere | Ends the turn |
+### No command runs without your yes
 
-Each refusal goes back to the model with the reason, so it can correct course by itself.
+The whole command appears on the screen and waits for your answer. If nobody answers in two minutes, the answer is no. File edits only happen inside the project folder.
 
-### One record, from start to finish
+### It does not run over your work
 
-Everything that happens goes into a log that only grows, one file per conversation. What the model reads is built from that log, and the same log always gives the same context. You can audit what happened, and the repeated start of the conversation uses the provider's cache, which charges less for what it has already read.
+dcode only lets the agent edit a file it has already read. If you touched the same file while it was working, the edit is refused until it reads your version. These locks are in the code of dcode, so they hold even when the model forgets its instructions.
 
-### Open, with no telemetry
+### Your money goes to your code
 
-The code is MIT, and the specs that define each part are in the repository. The screen talks to the agent over HTTP, on a local socket, and other clients can use the same door. dcode collects no usage data.
+The system prompt of dcode is under 350 words, and an automated test stops it from growing past that. It leaves more room for your project. The conversation history is built to use the provider's cache, which charges less for what the model has already read.
 
-## What it measures
+### Your code does not go through us
 
-| Measure | What it shows |
-|---|---|
-| Tokens | Input, output, read from the cache and written to the cache |
-| Cost | An estimate in US dollars, with the date of the price table |
-| Work | Turns, calls to the model and time |
-| Verdict | Whether the conversation solved it, solved it after a fix, or was abandoned |
-| Notes | What you wrote down along the way with `/note` |
+dcode talks straight to the model's API, with your key. There is no server in between, no dcode account and no telemetry. Conversations are recorded on your machine, and the code is open, under the MIT license.
 
-`dcode stats` shows one conversation. `dcode stats --days 7` adds up the week and puts the cost and the verdict of each one side by side, so you can see what you paid and what you got for it. [See an example](#cost-and-usage).
+## Also in the box
+
+- Picks a conversation up where it stopped, even after you close the terminal.
+- Takes new requests while it works and queues them.
+- Shows each file read, each edit and each command as it happens.
+- Interface in English and Brazilian Portuguese.
+- One executable for macOS and Linux, with no Node, Python or Docker to install.
+- Works with Claude models, using your own API key.
 
 ## Contents
 
