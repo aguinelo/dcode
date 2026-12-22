@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -32,6 +34,7 @@ type text struct {
 	HowDidItGo, Solved, Fixed, Abandoned        string
 	NoVerdict, Judged, JudgedNow                string // Judged and JudgedNow come before a verdict
 	Parked, Noted, EmptyNote, NoTalkYet         string
+	HelpLang, LangNow, NoLang                   string // LangNow takes a language; NoLang what was typed and the languages
 	Read, Search, List, Edit, Write, Run        string // a tool's name and what it is doing
 }
 
@@ -68,6 +71,7 @@ var languages = map[string]text{
 		HelpNote:  "Grava o que você escrever depois. O modelo não lê", HelpVerdict: "Diz como a conversa terminou, ou muda o que foi dito",
 		HowDidItGo: "Como terminou esta conversa?", Solved: "resolveu", Fixed: "resolveu com correção", Abandoned: "abandonou",
 		NoVerdict: "outra tecla segue sem responder", Judged: "veredito gravado:", JudgedNow: "agora:",
+		HelpLang: "Mostra ou troca o idioma da interface", LangNow: "idioma da interface: %s", NoLang: "não há o idioma %q; há %s",
 		Parked: "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
 		Read: "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
 		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando",
@@ -104,6 +108,7 @@ var languages = map[string]text{
 		HelpNote:  "Records what you write after it. The model does not read it", HelpVerdict: "Says how the conversation went, or changes what was said",
 		HowDidItGo: "How did this conversation go?", Solved: "solved", Fixed: "solved after a fix", Abandoned: "abandoned",
 		NoVerdict: "any other key goes on without answering", Judged: "verdict recorded:", JudgedNow: "now:",
+		HelpLang: "Shows or changes the interface language", LangNow: "interface language: %s", NoLang: "there is no language %q; there are %s",
 		Parked: "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
 		Read: "Read|Reading", Search: "Search|Searching", List: "List|Listing",
 		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running",
@@ -115,14 +120,30 @@ var languages = map[string]text{
 func Language(getenv func(string) string) string {
 	for _, name := range []string{"DCODE_LANG", "LC_ALL", "LANG"} {
 		if value := getenv(name); value != "" {
-			if strings.HasPrefix(strings.ToLower(value), "en") {
-				return "en"
+			if lang, ok := ParseLanguage(value); ok {
+				return lang
 			}
 			return "pt-BR"
 		}
 	}
 	return "pt-BR"
 }
+
+// ParseLanguage reads the name of a language there is, in any of the forms a
+// locale takes: en, en_US.UTF-8, pt-br.
+func ParseLanguage(s string) (string, bool) {
+	name, _, _ := strings.Cut(strings.ToLower(s), ".")
+	name, _, _ = strings.Cut(strings.ReplaceAll(name, "_", "-"), "-")
+	for _, lang := range Languages() {
+		if name == lang[:2] {
+			return lang, true
+		}
+	}
+	return "", false
+}
+
+// Languages names the languages of the interface.
+func Languages() []string { return slices.Sorted(maps.Keys(languages)) }
 
 // toASCII keeps every width: each character becomes exactly one.
 var toASCII = strings.NewReplacer(

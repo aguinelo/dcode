@@ -318,6 +318,7 @@ func (m *model) helpLines() []string {
 		{"^D", m.words.HelpQuit},
 		{"/note", m.words.HelpNote},
 		{"/verdict", m.words.HelpVerdict},
+		{"/lang", m.words.HelpLang},
 	} {
 		lines = append(lines, fmt.Sprintf("  %-28s%s", row[0], row[1]))
 	}

@@ -57,6 +57,11 @@ func screen(ctx context.Context, args []string, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "dcode: find the current directory: %v\n", err)
 		return 1
 	}
+	lang, err := language(os.Getenv)
+	if err != nil {
+		fmt.Fprintf(stderr, "dcode: %v\n", err)
+		return 1
+	}
 	d, err := connect(ctx, server.SocketPath(os.Getenv), *useScript)
 	if err != nil {
 		fmt.Fprintf(stderr, "dcode: %v\n", err)
@@ -64,7 +69,7 @@ func screen(ctx context.Context, args []string, stderr io.Writer) int {
 	}
 	err = tui.Run(ctx, tui.Options{
 		Daemon: d.client, Workspace: workspace, Place: place(workspace), Version: version.Version,
-		Lang: tui.Language(os.Getenv), Look: tui.DetectLook(os.Getenv), Start: start, Gone: d.gone,
+		Lang: lang, Look: tui.DetectLook(os.Getenv), Start: start, Gone: d.gone,
 		NoVerbs: !tui.ActivityVerbs(os.Getenv),
 	})
 	code := 0

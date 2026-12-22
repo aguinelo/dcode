@@ -10,7 +10,6 @@ import (
 
 	"github.com/aguinelo/dcode/internal/server"
 	"github.com/aguinelo/dcode/internal/session"
-	"github.com/aguinelo/dcode/internal/tui"
 	"github.com/aguinelo/dcode/internal/usage"
 )
 
@@ -44,7 +43,11 @@ func stats(args []string, now time.Time, stdout, stderr io.Writer) int {
 		return fail(err)
 	}
 	dir := filepath.Join(state, "sessions")
-	options := usage.Options{Lang: tui.Language(os.Getenv), Days: *days, Zone: time.Local}
+	lang, err := language(os.Getenv)
+	if err != nil {
+		return fail(err)
+	}
+	options := usage.Options{Lang: lang, Days: *days, Zone: time.Local}
 	if id := flags.Arg(0); id != "" {
 		events, err := session.Read(dir, id)
 		if err != nil {

@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -17,8 +16,6 @@ const (
 	labelWidth   = 10  // of a tool's name
 	shownFailure = 10  // lines of a failed call, until the person opens it
 )
-
-var blankLines = regexp.MustCompile(`\n\s*\n\s*\n`)
 
 // flow draws the conversation. Between two items there is one blank line, and
 // the actions of a turn stay together.
@@ -138,11 +135,7 @@ func (m *model) drawEntry(e *entry, width int) []string {
 	case fromPerson:
 		return marked(look.paint(accent, m.marks.Prompt), m.wrap(e.text, width-2), look, strong)
 	case fromModel:
-		text := strings.Trim(blankLines.ReplaceAllString(e.text, "\n\n"), "\n ")
-		if text == "" {
-			return nil
-		}
-		return marked(" ", m.wrap(text, min(width-2, proseWidth)), look, plain)
+		return marked(" ", m.prose(e.text, width-2), look, plain)
 	case failure:
 		return marked(look.paint(bad, m.marks.Fail), m.wrap(e.text, width-2), look, bad)
 	case ending:

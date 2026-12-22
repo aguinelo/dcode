@@ -64,6 +64,10 @@ func (m *model) command(text string) (tea.Cmd, bool) {
 	switch {
 	case !isCommand(text):
 		return nil, false
+	case name == "/lang":
+		m.input.Reset()
+		m.speak(rest)
+		return nil, true
 	case m.talk.session.ID == "":
 		m.problem = m.words.NoTalkYet
 		return nil, true
@@ -81,6 +85,24 @@ func (m *model) command(text string) (tea.Cmd, bool) {
 		func(id string) error { return m.opts.Daemon.Note(m.ctx, id, rest) }), true
 }
 
+// speak changes the language of the interface while this screen is open, or
+// says which one it is. The model is not told: it answers in the language the
+// person writes in.
+func (m *model) speak(name string) {
+	if name != "" {
+		lang, ok := ParseLanguage(name)
+		if !ok {
+			m.problem = fmt.Sprintf(m.words.NoLang, name, strings.Join(Languages(), ", "))
+			return
+		}
+		m.opts.Lang, m.words = lang, words(lang, m.opts.Look.ASCII)
+		for i := range m.talk.entries {
+			m.talk.entries[i].drawn = drawn{}
+		}
+	}
+	m.done, m.doneAt = fmt.Sprintf(m.words.LangNow, m.opts.Lang), m.opts.Now()
+}
+
 func split(text string) (name, rest string) {
 	text = strings.TrimSpace(text)
 	if i := strings.IndexAny(text, " \t\n"); i >= 0 {
@@ -91,7 +113,7 @@ func split(text string) (name, rest string) {
 
 func isCommand(text string) bool {
 	name, _ := split(text)
-	return name == "/note" || name == "/verdict"
+	return name == "/note" || name == "/verdict" || name == "/lang"
 }
 
 func (m *model) tell(msg feedbackMsg, record func(id string) error) tea.Cmd {

@@ -36,6 +36,8 @@ func TestLoadTakesTheStrongestLayer(t *testing.T) {
 		{"nothing set", ModelName, DefaultModel, SourceDefault, env(map[string]string{"DCODE_CONFIG_DIR": t.TempDir()})},
 		{"file", ModelName, "claude-from-file", SourceUser, with(t, file, nil)},
 		{"file, single quotes", ModelBaseURL, "http://localhost:1", SourceUser, with(t, file, nil)},
+		{"file, language", UILang, "en", SourceUser, with(t, "[ui]\nlang = \"en\"\n", nil)},
+		{"environment, language", UILang, "pt-BR", SourceEnv, with(t, "[ui]\nlang = \"en\"\n", map[string]string{"DCODE_LANG": "pt-BR"})},
 		{"file, workspace", ModelAnthropicWorkspace, "wrkspc_1", SourceUser, with(t, "[model]\nanthropic_workspace = \"wrkspc_1\"\n", nil)},
 		{"environment", ModelName, "claude-from-env", SourceEnv, with(t, file, map[string]string{"DCODE_MODEL": "claude-from-env"})},
 		{"environment, address", ModelBaseURL, "http://localhost:2", SourceEnv, with(t, file, map[string]string{"DCODE_BASE_URL": "http://localhost:2"})},

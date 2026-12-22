@@ -12,7 +12,7 @@ export DCODE_API_KEY=...    # a Claude API key; it is never written to disk
 ./bin/dcode --scripted      # the same screen with a fixed script, no key and no cost
 ```
 
-On the screen, `/note <text>` writes something down for you, not for the model, and `/verdict` says how the conversation went. dcode also asks for the verdict when you leave a conversation that changed files.
+On the screen, `/note <text>` writes something down for you, not for the model, and `/verdict` says how the conversation went. dcode also asks for the verdict when you leave a conversation that changed files. `/lang en` or `/lang pt-BR` changes the language of the interface while the screen is open; to keep it, set `lang` under `[ui]` in `config.toml`, or `DCODE_LANG`.
 
 `DCODE_MODEL` chooses another Claude model. The default is `claude-opus-5-6`. A key that belongs to no workspace also needs `DCODE_ANTHROPIC_WORKSPACE`, or `anthropic_workspace` under `[model]` in `config.toml`.
 

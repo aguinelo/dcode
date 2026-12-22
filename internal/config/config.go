@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -18,6 +20,8 @@ const (
 	ModelName    = "model.name"
 	ModelBaseURL = "model.base_url"
 
+	UILang = "ui.lang"
+
 	// ModelAnthropicWorkspace is for a key that belongs to no workspace.
 	ModelAnthropicWorkspace = "model.anthropic_workspace"
 )
@@ -26,7 +30,7 @@ const (
 const DefaultModel = "claude-opus-5-6"
 
 // variables are the keys that an environment variable can set.
-var variables = map[string]string{ModelName: "DCODE_MODEL", ModelBaseURL: "DCODE_BASE_URL", ModelAnthropicWorkspace: "DCODE_ANTHROPIC_WORKSPACE"}
+var variables = map[string]string{ModelName: "DCODE_MODEL", ModelBaseURL: "DCODE_BASE_URL", ModelAnthropicWorkspace: "DCODE_ANTHROPIC_WORKSPACE", UILang: "DCODE_LANG"}
 
 const credentialVariable = "DCODE_API_KEY"
 
@@ -159,7 +163,7 @@ func readFile(path string) (map[string]string, error) {
 	}
 	for key := range values {
 		if _, known := variables[key]; !known {
-			return nil, fmt.Errorf("there is no setting %s; there are %s, %s and %s", key, ModelName, ModelBaseURL, ModelAnthropicWorkspace)
+			return nil, fmt.Errorf("there is no setting %s; there are %s", key, strings.Join(slices.Sorted(maps.Keys(variables)), ", "))
 		}
 	}
 	return values, nil
