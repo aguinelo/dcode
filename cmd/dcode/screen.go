@@ -19,10 +19,9 @@ import (
 )
 
 // screen opens the terminal client on the current directory.
-func screen(ctx context.Context, args []string, stderr io.Writer) int {
+func screen(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("dcode", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stderr, help) }
+	flags.Usage = func() { fmt.Fprint(flags.Output(), help) }
 	useScript := flags.Bool("scripted", false, "")
 	var last, choose bool
 	for _, name := range []string{"c", "continue"} {
@@ -31,8 +30,8 @@ func screen(ctx context.Context, args []string, stderr io.Writer) int {
 	for _, name := range []string{"r", "resume"} {
 		flags.BoolVar(&choose, name, false, "")
 	}
-	if err := flags.Parse(args); err != nil {
-		return 2 // flags already said why
+	if code, ok := parse(flags, args, stdout, stderr); !ok {
+		return code
 	}
 	start := tui.StartNew
 	switch {

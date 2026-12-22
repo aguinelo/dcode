@@ -2,7 +2,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -56,18 +58,39 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return 0
 		}
 	}
-	return screen(ctx, args, stderr)
+	return screen(ctx, args, stdout, stderr)
+}
+
+// parse reads args into flags. When it returns false the command ends with
+// that exit code: help that was asked for goes to stdout with 0, and a mistake
+// goes to stderr with 2.
+func parse(flags *flag.FlagSet, args []string, stdout, stderr io.Writer) (int, bool) {
+	var said bytes.Buffer // flag writes before it tells which of the two it was
+	flags.SetOutput(&said)
+	err := flags.Parse(args)
+	flags.SetOutput(stderr)
+	switch {
+	case err == nil:
+		return 0, true
+	case !errors.Is(err, flag.ErrHelp):
+		fmt.Fprint(stderr, said.String())
+		return 2, false
+	}
+	if _, err := fmt.Fprint(stdout, said.String()); err != nil {
+		fmt.Fprintf(stderr, "%s: write the help: %v\n", flags.Name(), err)
+		return 1, false
+	}
+	return 0, false
 }
 
 // serve runs the daemon until ctx ends.
 func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("dcode serve", flag.ContinueOnError)
-	flags.SetOutput(stderr)
 	useScript := flags.Bool("scripted", false, "answer every turn from a fixed script instead of a model")
 	socket := flags.String("socket", server.SocketPath(os.Getenv), "path of the unix socket")
 	timeout := flags.Duration("approval-timeout", session.DefaultApprovalTimeout, "how long a question waits before the answer is no")
-	if err := flags.Parse(args); err != nil {
-		return 2 // flags already said why
+	if code, ok := parse(flags, args, stdout, stderr); !ok {
+		return code
 	}
 	if flags.NArg() > 0 {
 		fmt.Fprintf(stderr, "dcode serve: unknown argument %q\n%s", flags.Arg(0), help)

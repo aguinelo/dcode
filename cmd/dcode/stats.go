@@ -17,11 +17,10 @@ import (
 // records, so it works with a daemon running or not.
 func stats(args []string, now time.Time, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("dcode stats", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stderr, help) }
+	flags.Usage = func() { fmt.Fprint(flags.Output(), help) }
 	days := flags.Int("days", 0, "")
-	if err := flags.Parse(args); err != nil {
-		return 2 // flags already said why
+	if code, ok := parse(flags, args, stdout, stderr); !ok {
+		return code
 	}
 	period := false
 	flags.Visit(func(*flag.Flag) { period = true })

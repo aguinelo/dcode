@@ -16,7 +16,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T08 | Configuração: modelo e credencial | configuration | T03 | done |
 | T09 | TUI mínima | client-tui | T02 | done |
 | T10 | Medição de uso | usage-measurement | T07, T09 | done |
-| T11 | Aceite da v0 | — | T07 a T10 | todo |
+| T11 | Aceite da v0 | — | T07 a T10 | review |
 | T12 | Sandbox e política | sandbox-policy | T15 | todo |
 | T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | todo |
 | T14 | Memória persistente | learned-memory | T13 | todo |
