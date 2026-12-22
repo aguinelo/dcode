@@ -37,12 +37,12 @@ func (s *screen) wrote(want ...string) {
 
 func TestFeedback_LeavingAsksForAVerdict(t *testing.T) {
 	t.Parallel()
-	for key, want := range map[string][]string{"1": {"a solved"}, "2": {"a fixed"}, "3": {"a abandoned"}, "x": nil} {
+	for key, want := range map[string][]string{"1": {"a solved"}, "2": {"a fixed"}, "3": {"a abandoned"}} {
 		s := edited(t)
 		s.ctrl('d')
 		s.shows(howDidItGo)
 		s.shows("1 resolveu   2 resolveu com correção   3 abandonou")
-		s.shows("outra tecla segue sem responder")
+		s.shows("1, 2 ou 3 responde   Esc segue sem responder")
 		s.settle()
 		if s.quit {
 			t.Fatal("it left before the answer")
@@ -50,6 +50,52 @@ func TestFeedback_LeavingAsksForAVerdict(t *testing.T) {
 		s.typed(key)
 		s.until("it quits", func() bool { return s.quit })
 		s.wrote(want...)
+	}
+}
+
+func TestFeedback_LeavingWithoutAVerdict(t *testing.T) {
+	t.Parallel()
+	for name, press := range map[string]func(*screen){
+		"esc":    func(s *screen) { s.key(tea.KeyEscape) },
+		"ctrl+c": func(s *screen) { s.ctrl('c') },
+		"ctrl+d": func(s *screen) { s.ctrl('d') },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := edited(t)
+			s.ctrl('d')
+			s.shows(howDidItGo)
+			press(s)
+			s.until("it quits", func() bool { return s.quit })
+			s.wrote()
+		})
+	}
+}
+
+// A key that is not an answer used to close the question, and the person left
+// thinking that the verdict was recorded.
+func TestFeedback_AKeyThatIsNotAnAnswerKeepsTheQuestion(t *testing.T) {
+	t.Parallel()
+	for name, ask := range map[string]func(*screen){
+		"leaving":  func(s *screen) { s.ctrl('d') },
+		"/verdict": func(s *screen) { s.typed("/verdict"); s.key(tea.KeyEnter) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := edited(t)
+			ask(s)
+			s.shows(howDidItGo)
+			s.key(tea.KeyEnter)
+			s.typed("resolveu 4")
+			s.settle()
+			s.shows(howDidItGo)
+			if s.quit {
+				t.Fatal("it left without an answer")
+			}
+			s.typed("1")
+			s.wrote("a solved")
+			s.shows("peça uma mudança") // nothing that was typed went to the line
+		})
 	}
 }
 
@@ -123,7 +169,7 @@ func TestFeedback_AVerdictThatWasNotRecorded(t *testing.T) {
 	}
 	s.ctrl('d')
 	s.shows(howDidItGo)
-	s.typed("x")
+	s.key(tea.KeyEscape)
 	s.until("it quits", func() bool { return s.quit })
 }
 

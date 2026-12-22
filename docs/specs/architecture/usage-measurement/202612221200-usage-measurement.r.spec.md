@@ -47,7 +47,8 @@ veredito** no resumo; o dcode nunca deduz um.
 
 ### RN-5 — Pedir o veredito não bloqueia
 A pergunta aparece ao sair de uma conversa que mudou algum arquivo e ainda não
-tem veredito. Uma tecla responde; qualquer outra sai sem responder.
+tem veredito. Uma tecla responde e outra sai sem responder. Uma tecla que não é
+nenhuma das duas deixa a pergunta aberta, para ninguém achar que respondeu.
 
 ### RN-6 — A nota é da pessoa e não vai para o modelo
 `/note <texto>` grava a nota no ponto da conversa em que foi escrita, com ou sem

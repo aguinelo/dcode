@@ -36,25 +36,29 @@ func (m *model) leave(then func() tea.Cmd) tea.Cmd {
 
 func (m *model) quit() tea.Cmd { return m.leave(func() tea.Cmd { return tea.Quit }) }
 
-// pressedJudging handles a key while the question is open. Any key that is not
-// an answer goes on without one.
+// pressedJudging handles a key while the question is open. A key that neither
+// answers nor leaves keeps it open: closing would look like an answer recorded.
 func (m *model) pressedJudging(key string) tea.Cmd {
 	then := m.judging.then
-	m.judging = judging{}
 	for i, v := range protocol.Verdicts {
 		if key != fmt.Sprint(i+1) {
 			continue
 		}
+		m.judging = judging{}
 		changed, id := m.talk.changed, m.talk.session.ID
 		m.talk.changed = false // so that leaving again does not ask again
 		return m.tell(feedbackMsg{
 			done: m.words.Judged + " " + m.words.verdict(v), then: then, undo: func() { m.talk.changed = m.talk.changed || changed && m.talk.session.ID == id },
 		}, func(id string) error { return m.opts.Daemon.Judge(m.ctx, id, v) })
 	}
-	if then == nil {
-		return nil
+	switch key {
+	case "esc", "ctrl+c", "ctrl+d":
+		m.judging = judging{}
+		if then != nil {
+			return then()
+		}
 	}
-	return then()
+	return nil
 }
 
 // command does what a line that is for dcode says. It reports false for a line

@@ -52,7 +52,8 @@ pouco, e o registro guarda os tokens, não o dinheiro.
 - Sair da conversa, para fechar o dcode ou para abrir outra, faz a pergunta
   quando algum `edit` ou `write` deu certo depois do último veredito e não há
   turno rodando. `1` resolveu, `2` resolveu com correção, `3` abandonou.
-  Qualquer outra tecla segue sem responder.
+  `Esc`, `Ctrl+C` e `Ctrl+D` seguem sem responder. Qualquer outra tecla deixa a
+  pergunta aberta.
 - Mudança feita por `bash` não conta: a tela não tem como saber dela.
 
 ## 5. `dcode stats`
