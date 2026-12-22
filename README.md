@@ -1,6 +1,6 @@
 <h1 align="center">dcode</h1>
 
-<p align="center">An agentic coding harness for the terminal, written in Go.</p>
+<p align="center">An agentic coding harness for the terminal, written in Go by Aguinelo Koczkodai.</p>
 
 <p align="center">
   <a href="https://github.com/aguinelo/dcode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aguinelo/dcode/actions/workflows/ci.yml/badge.svg"></a>
@@ -11,7 +11,7 @@
 
 <p align="center">English | <a href="README.pt-BR.md">Português</a></p>
 
-dcode is for people who want a coding agent they can read end to end. You ask for a change in plain language, and the model reads your files, edits them and runs commands until the task is done. The part around the model, which people call the *harness*, decides what it may touch, records every step and tells you what it cost.
+dcode is the coding agent I am building in public, for my own use. You ask for a change in plain language, and it reads your files, edits them and runs commands until the task is done. The model underneath is one anybody can rent. What I work on here is the *harness*, the part around it: what it may touch, what it reads before it answers, when it stops and how much it cost.
 
 <p align="center"><img src="docs/assets/screen-approval.svg" width="820" alt="dcode in a terminal. It has read and edited total.py, and now asks whether it may run a Python command."></p>
 
@@ -19,6 +19,20 @@ dcode is for people who want a coding agent they can read end to end. You ask fo
 
 > [!WARNING]
 > dcode has no sandbox yet. It edits files inside the directory you open without asking, and a command you allow can do anything your user can. Read each command before you allow it, and use dcode only in a repository you trust, with your work committed.
+
+## Why I built a harness from scratch
+
+The same model gets a task done in one tool and gets lost in another. I wanted to understand that difference from the inside, and dcode is where I try out my answers.
+
+The first version got to 0.23 and did a lot of things. So many that I could no longer prove which ones helped, which is a bit embarrassing when you are the one who put them all there. In December 2026 I threw the code away, kept the specs and started again with three rules:
+
+1. What code can guarantee is not left to the prompt. You can ask the model, very politely, not to edit a file it has not read. In a long conversation it forgets. Here the tool refuses the edit and says what has to happen first.
+2. A new feature needs a failure, counted, that calls for it. I have already made one exception, for instructions, memory and workflow, and it is written in the [roadmap](docs/pm/ROADMAP.pt-BR.md) so I cannot pretend I did not.
+3. Every conversation says what it cost, and at the end I say whether it solved the problem. That is how I decide what to do next.
+
+Agents write most of the code, one task at a time, with tests and a review. My job is to decide the rules, cut the scope and say no. You can follow all of it in [`docs/`](docs/), mostly in Portuguese: the specs, the backlog and the decisions, including the ones I changed along the way.
+
+I do not have the number yet that says whether this gets more tasks done than the tools that already exist. Measuring that is the last phase of the roadmap. Until then, I write about what I learn at [codeplain.dev](https://codeplain.dev).
 
 ## Contents
 
@@ -276,11 +290,9 @@ make check    # formatting, vet, tests with the race detector, coverage floor, b
 
 Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules of this repository for people and agents, and the first one matters most: work starts from a task in the [backlog](docs/pm/BACKLOG.pt-BR.md). If what you want is not there, [open an issue](https://github.com/aguinelo/dcode/issues) so we can talk about it before you write the code.
 
-dcode was rewritten from scratch in December 2026. This code shares the specs of the first version, and none of its source.
-
 ## What is missing
 
-dcode is early software, built first for its author's daily use. In the order planned by the [roadmap](docs/pm/ROADMAP.pt-BR.md):
+dcode is early software. In the order planned by the [roadmap](docs/pm/ROADMAP.pt-BR.md):
 
 1. Loading `AGENTS.md` by itself. Today the prompt tells the model to read `AGENTS.md` or `CLAUDE.md`, and the model decides.
 2. Memory that lasts from one conversation to the next.

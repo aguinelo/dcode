@@ -1,6 +1,6 @@
 <h1 align="center">dcode</h1>
 
-<p align="center">Um harness de código com agente, para o terminal, escrito em Go.</p>
+<p align="center">Um harness de agente de código para o terminal, escrito em Go por Aguinelo Koczkodai.</p>
 
 <p align="center">
   <a href="https://github.com/aguinelo/dcode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aguinelo/dcode/actions/workflows/ci.yml/badge.svg"></a>
@@ -11,7 +11,7 @@
 
 <p align="center"><a href="README.md">English</a> | Português</p>
 
-O dcode é para quem quer um agente de código que dá para ler de ponta a ponta. Você pede uma mudança em português mesmo, e o modelo lê os seus arquivos, edita e roda comandos até terminar a tarefa. A parte em volta do modelo, que o pessoal chama de *harness*, decide no que ele pode mexer, grava cada passo e diz quanto custou.
+O dcode é o agente de código que eu estou construindo em público, para o meu próprio uso. Você pede uma mudança em português mesmo, e ele lê os arquivos, edita e roda os comandos até terminar. O modelo por baixo é um que qualquer um pode contratar. O meu trabalho aqui é no *harness*, a parte em volta dele: no que ele pode mexer, o que ele lê antes de responder, quando ele para e quanto custou.
 
 <p align="center"><img src="docs/assets/screen-approval.svg" width="820" alt="O dcode num terminal. Ele leu e editou total.py e agora pergunta se pode rodar um comando Python."></p>
 
@@ -19,6 +19,20 @@ O dcode é para quem quer um agente de código que dá para ler de ponta a ponta
 
 > [!WARNING]
 > O dcode ainda não tem sandbox. Ele edita arquivos do diretório que você abriu sem perguntar, e um comando que você permite pode fazer tudo que o seu usuário pode. Leia cada comando antes de permitir, e use o dcode só num repositório em que você confia, com o seu trabalho já commitado.
+
+## Por que eu fiz um harness do zero
+
+O mesmo modelo resolve a tarefa numa ferramenta e se enrola em outra. Eu queria entender essa diferença por dentro, e o dcode é onde eu testo as minhas respostas.
+
+A primeira versão chegou na 0.23 e fazia bastante coisa. Tanta coisa que eu já não conseguia provar quais ajudavam, o que é meio constrangedor quando foi você quem pôs todas lá. Em dezembro de 2026 eu joguei o código fora, fiquei com as specs e recomecei com três regras:
+
+1. O que o código consegue garantir não fica por conta do prompt. Dá para pedir ao modelo, com toda a educação, que não edite um arquivo que ele não leu. Numa conversa longa ele esquece. Aqui a ferramenta recusa a edição e diz o que ele tem que fazer antes.
+2. Recurso novo só entra se existir uma falha contada que peça por ele. Já abri uma exceção, para instruções, memória e fluxo de trabalho, e ela está escrita no [roadmap](docs/pm/ROADMAP.pt-BR.md) para eu não fingir que não abri.
+3. Toda conversa diz quanto custou, e no fim eu digo se ela resolveu. É com isso que eu decido o que fazer depois.
+
+A maior parte do código quem escreve são agentes, uma tarefa por vez, com teste e revisão. O meu trabalho é decidir as regras, cortar o escopo e dizer não. Dá para acompanhar tudo em [`docs/`](docs/): as specs, o backlog e as decisões, inclusive as que eu mudei no caminho.
+
+Ainda não tenho o número que diz se isso resolve mais tarefas do que as ferramentas que já existem. Medir isso é a última fase do roadmap. Enquanto ela não chega, eu escrevo sobre o que vou aprendendo em [codeplain.dev](https://codeplain.dev).
 
 ## Conteúdo
 
@@ -276,11 +290,9 @@ O `make check` falha quando a cobertura de testes fica abaixo de 90%, no total o
 
 Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras deste repositório para pessoas e agentes, e a primeira é a que mais importa: o trabalho começa numa tarefa do [backlog](docs/pm/BACKLOG.pt-BR.md). Se o que você quer não está lá, [abra uma issue](https://github.com/aguinelo/dcode/issues) para a gente conversar antes de você escrever o código.
 
-O dcode foi reescrito do zero em dezembro de 2026. Este código usa as specs da primeira versão e nada do código dela.
-
 ## O que falta
 
-O dcode está no começo, e é feito primeiro para o uso diário do autor. Na ordem do [roadmap](docs/pm/ROADMAP.pt-BR.md):
+O dcode está no começo. Na ordem do [roadmap](docs/pm/ROADMAP.pt-BR.md):
 
 1. Carregar o `AGENTS.md` sozinho. Hoje o prompt manda o modelo ler o `AGENTS.md` ou o `CLAUDE.md`, e quem decide é o modelo.
 2. Memória que dura de uma conversa para a outra.
