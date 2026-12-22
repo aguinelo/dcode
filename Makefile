@@ -1,4 +1,4 @@
-.PHONY: build test cover vet fmt check dist
+.PHONY: build test cover vet fmt check gate hooks dist
 
 GO     ?= go
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -27,6 +27,14 @@ fmt:
 	if [ -n "$$out" ]; then echo "gofmt: unformatted files:"; echo "$$out"; exit 1; fi
 
 check: fmt vet cover build
+
+# Every check of the last commit, on macOS and on Linux. A push runs it too.
+gate:
+	@sh scripts/gate.sh
+
+# Once in each clone: makes a push wait for the gate.
+hooks:
+	git config core.hooksPath .githooks
 
 # The archives of a release: make dist TAG=v1.2.3
 dist:

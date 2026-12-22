@@ -1,0 +1,13 @@
+#!/bin/sh
+# Nothing goes to a remote before the gate passed on this machine. The evidence
+# goes first, so that GitHub finds it when it looks at the commit.
+set -eu
+
+remote=$1
+while read -r _ sha ref _; do
+	case $ref in refs/gate/*) continue ;; esac
+	case $sha in *[!0]*) ;; *) continue ;; esac # a branch being deleted
+	commit=$(git rev-parse --verify -q "$sha^{commit}") || continue
+	sh scripts/gate.sh "$commit" </dev/null
+	git push -q "$remote" "refs/gate/$commit:refs/gate/$commit" </dev/null
+done

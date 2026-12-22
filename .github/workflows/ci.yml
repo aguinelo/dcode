@@ -1,5 +1,7 @@
 name: ci
 
+# The checks run on the machine that pushes, with scripts/gate.sh. This only
+# reads their evidence.
 on:
   push:
     branches: [main]
@@ -10,17 +12,13 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - run: make check
+      - name: The gate passed on this commit
+        run: |
+          commit=$(git rev-parse HEAD)
+          git fetch -q --depth=1 origin "refs/gate/$commit:refs/gate/$commit" || true
+          sh scripts/gate-verify.sh "$commit"

@@ -361,7 +361,7 @@ make build    # bin/dcode
 make check    # formatação, vet, testes com detector de corrida, piso de cobertura, build
 ```
 
-O `make check` falha quando a cobertura de testes fica abaixo de 90%, no total ou em qualquer pacote fora de `cmd/`. O CI roda esse mesmo comando, no macOS e no Linux.
+O `make check` falha quando a cobertura de testes fica abaixo de 90%, no total ou em qualquer pacote fora de `cmd/`. O `make hooks`, uma vez em cada clone, faz o push rodar isso antes, no macOS e, com Docker, no Linux. O GitHub não roda testes: ele confere a prova que o push enviou em `refs/gate/<commit>`.
 
 Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras deste repositório para pessoas e agentes, e a primeira é a que mais importa: o trabalho começa numa tarefa do [backlog](docs/pm/BACKLOG.pt-BR.md). Se o que você quer não está lá, [abra uma issue](https://github.com/aguinelo/dcode/issues) para a gente conversar antes de você escrever o código.
 

@@ -361,7 +361,7 @@ make build    # bin/dcode
 make check    # formatting, vet, tests with the race detector, coverage floor, build
 ```
 
-`make check` fails when test coverage falls below 90%, in total or in any package outside `cmd/`. The same command runs in CI, on macOS and Linux.
+`make check` fails when test coverage falls below 90%, in total or in any package outside `cmd/`. `make hooks`, once in each clone, makes a push run it first on macOS and, with Docker, on Linux. GitHub runs no tests: it checks the evidence that the push sent in `refs/gate/<commit>`.
 
 Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules of this repository for people and agents, and the first one matters most: work starts from a task in the [backlog](docs/pm/BACKLOG.pt-BR.md). If what you want is not there, [open an issue](https://github.com/aguinelo/dcode/issues) so we can talk about it before you write the code.
 

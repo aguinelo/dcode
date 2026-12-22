@@ -22,6 +22,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T14 | Memória persistente | learned-memory | T13 | review |
 | T15 | Fluxo de trabalho | agent-loop, behavior-definition | T14 | review |
 | T16 | Instalação remota e README | distribution | T10 | done |
+| T17 | Gate local | distribution | T16 | review |
 
 ## Critérios de aceite
 
@@ -126,9 +127,21 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - `install.sh` segue o contrato da `distribution` `.p` §3: SHA-256 sempre, digest
   fixado ou assinatura contra release trocado, e aviso quando nenhum dos dois cobriu.
 - Falha em qualquer passo não deixa resíduo e não mexe no binário que já estava lá.
-- Uma tag `v*` roda os testes, constrói, assina, publica e fixa o instalador na `main`.
+- Uma tag `v*` confere a prova do gate, constrói, assina, publica e fixa o instalador na `main`.
 - README em inglês e em português, só com o que o dcode faz hoje, e com os limites à vista.
 - **Fora do recorte:** `dcode update`, aviso de versão, fórmula do Homebrew e
-  `DCODE_SKIP_VERIFY`. O release roda os próprios testes em vez de esperar o CI da `main`.
+  `DCODE_SKIP_VERIFY`. O release confere a prova do gate do commit da tag (T17).
 - **Spec a mudar, com o aceite do Aguinelo:** o cosign 3 assina num arquivo só,
   `checksums.txt.sigstore.json`; o `.sig` e o `.pem` da `.p` §2 estão obsoletos nele.
+
+### T17 — Gate local
+- Pedida pelo Aguinelo em 22/12/2026: todo CI roda na máquina de quem envia, e o GitHub
+  só confere a prova.
+- O push roda, no commit enviado e não na pasta, o `make check` no macOS e no Linux e a
+  busca de segredos. Falhou, não envia e não grava prova.
+- A prova fica em `refs/gate/<commit>`, presa ao commit e aos arquivos dele, e vai antes
+  do commit.
+- O GitHub reprova commit sem prova, com prova de outro commit ou com verificação que
+  faltou ou falhou. O release passa pela mesma conferência.
+- **Limite conhecido:** a prova vem de quem tem acesso de escrita. Ela mostra que o gate
+  rodou, e não resiste a quem quiser forjar.
