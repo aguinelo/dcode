@@ -9,7 +9,7 @@
 
 | Variável | Tipo | Default | Uso |
 |---|---|---|---|
-| `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | booleano | `true` | Liga a leitura de `AGENTS.md` e `DCODE.md`. Desligar roda só com a doutrina embarcada — é como se isola se um comportamento vem da instrução do usuário ou do produto. |
+| `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | booleano | `true` | Liga a leitura de `CLAUDE.md`, `AGENTS.md` e `DCODE.md`. Desligar roda só com a doutrina embarcada — é como se isola se um comportamento vem da instrução do usuário ou do produto. |
 
 > O prefixo `BEHAVIOR_` casa com a seção `behavior.*` do `config.toml`, e a bijeção entre chave e variável é asserção de teste. A spec declarava `DCODE_INSTRUCTIONS_ENABLED` e o código sempre implementou este nome; o nome documentado é que estava errado. Mesmo precedente de `sandbox.policy` → `sandbox.approval_policy`: o nome interno passou a ser o que o usuário escreve, não o contrário.
 

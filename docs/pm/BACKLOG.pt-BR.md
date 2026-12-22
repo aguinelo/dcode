@@ -18,7 +18,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T10 | Medição de uso | usage-measurement | T07, T09 | done |
 | T11 | Aceite da v0 | — | T07 a T10 | review |
 | T12 | Sandbox e política | sandbox-policy | T15 | todo |
-| T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | todo |
+| T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | review |
 | T14 | Memória persistente | learned-memory | T13 | todo |
 | T15 | Fluxo de trabalho | a cortar | T14 | todo |
 | T16 | Instalação remota e README | distribution | T10 | done |
@@ -95,8 +95,9 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - Nenhuma instrução afrouxa a seção de segurança nem a de fronteira.
 - Uma sessão usa do começo ao fim as instruções com que nasceu.
 - Arquivo ausente é silêncio; arquivo que existe e não dá para ler é erro visível.
-- **A decidir na abertura do loop:** a spec lê `AGENTS.md` e `DCODE.md`, mas não
-  `CLAUDE.md`, que o prompt de hoje cita.
+- `CLAUDE.md` também é lido, abaixo do `AGENTS.md`. Decisão do Aguinelo em 22/12/2026.
+- **Fora do recorte:** arquivo de subpasta (precisa do canal de lembretes) e detectar
+  instrução que tenta afrouxar a segurança; quem segura é a política.
 
 ### T14 — Memória persistente
 - Ferramenta `remember`, que acrescenta em `.dcode/memory.md`, com tipo, data e commit.

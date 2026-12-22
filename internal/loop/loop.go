@@ -42,6 +42,9 @@ type Config struct {
 	Provider Provider
 	Limits   Limits
 	Log      *slog.Logger // slog.Default if nil
+
+	// Instructions finds the instruction files for a workspace. Nil is none.
+	Instructions func(workspace string) ([]behavior.Instruction, error)
 }
 
 // Engine runs the turns of every session.
@@ -140,9 +143,14 @@ func (r *run) context() (contextengine.Session, error) {
 	if err != nil || sess.Instructions != "" {
 		return sess, err
 	}
+	prompt := behavior.Prompt{Doctrine: behavior.Default(), Boundary: behavior.AskBeforeCommands}
+	if find := r.engine.cfg.Instructions; find != nil {
+		if prompt.Instructions, err = find(r.turn.Session.Workspace); err != nil {
+			return sess, err
+		}
+	}
 	fixed := protocol.SessionContext{}
-	fixed.Instructions, err = behavior.Build(
-		behavior.Prompt{Doctrine: behavior.Default(), Boundary: behavior.AskBeforeCommands}, behavior.FormulationFor(r.engine.family))
+	fixed.Instructions, err = behavior.Build(prompt, behavior.FormulationFor(r.engine.family))
 	if err != nil {
 		return sess, err
 	}

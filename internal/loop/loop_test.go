@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/contextengine"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
@@ -94,9 +95,11 @@ type bench struct {
 	read      int
 }
 
-func newBench(t *testing.T, s *script) *bench {
+func newBench(t *testing.T, s *script) *bench { t.Helper(); return newBenchWith(t, s, nil) }
+
+func newBenchWith(t *testing.T, s *script, instructions func(string) ([]behavior.Instruction, error)) *bench {
 	t.Helper()
-	engine, err := New(Config{Model: model, Provider: s, Log: slog.New(slog.DiscardHandler)})
+	engine, err := New(Config{Model: model, Provider: s, Instructions: instructions, Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}

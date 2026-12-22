@@ -23,7 +23,7 @@ O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, qu
 - **Comandos só com aprovação:** o comando aparece inteiro na tela e só roda com o seu sim. Sem resposta em dois minutos, vale como não.
 - **Edição protegida:** o agente só edita um arquivo que já leu. Se você mudou o arquivo enquanto isso, a edição é recusada até ele ler a sua versão.
 - **Rápido e leve:** abre em 29 ms e usa 13 MB de memória, [menos que Claude Code, Codex e OpenCode](#comparação). É um executável só, com download de 4 MB, sem Node, Python ou Docker.
-- **Prompt enxuto:** o prompt de sistema tem menos de 350 palavras, e o histórico é montado para aproveitar o cache do provedor, que cobra menos pelo que o modelo já leu.
+- **Prompt enxuto:** o prompt de sistema do dcode tem menos de 350 palavras, e o histórico é montado para aproveitar o cache do provedor, que cobra menos pelo que o modelo já leu.
 - **Sessões que continuam:** feche o terminal e retome a conversa depois, de onde ela parou.
 - **Privado:** o dcode fala direto com a API do modelo, com a sua chave. Não tem servidor no meio nem telemetria, e as conversas ficam na sua máquina.
 - **Aberto a outros clientes:** o agente roda como um serviço local com API HTTP, e a tela do terminal é um dos clientes possíveis.
@@ -228,6 +228,9 @@ name = "claude-opus-5-6"
 
 [ui]
 lang = "pt-BR"
+
+[behavior]
+instructions_enabled = true
 ```
 
 Variável de ambiente ganha do arquivo.
@@ -239,11 +242,21 @@ Variável de ambiente ganha do arquivo.
 | `DCODE_BASE_URL` | `model.base_url` | Outro endereço para a API |
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | O workspace, para chave que não pertence a nenhum |
 | `DCODE_LANG` | `ui.lang` | `pt-BR` ou `en`. O padrão é o idioma do seu sistema |
+| `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` para de ler os [arquivos de instrução](#arquivos-de-instrução) |
 | `DCODE_CONFIG_DIR` | | Onde fica o `config.toml` |
 | `DCODE_STATE_DIR` | | Onde ficam as conversas |
 | `DCODE_SOCKET` | | O socket unix do daemon |
 | `NO_COLOR` | | Qualquer valor desliga as cores |
 | `DCODE_ASCII` | | `1` desenha a tela sem caracteres especiais |
+
+### Arquivos de instrução
+
+O dcode lê `CLAUDE.md`, `AGENTS.md` e `DCODE.md` quando uma conversa começa, e entrega ao modelo com o nome de cada um. Primeiro ele olha na pasta de configuração, para o que você quer em todo projeto, e depois na pasta onde você abriu o dcode. Quando dois arquivos discordam, vale o último: o do projeto sobre o seu, e o `DCODE.md` sobre o `AGENTS.md` sobre o `CLAUDE.md`.
+
+- A conversa fica com as instruções com que começou. Mudança no arquivo vale para a próxima.
+- Nenhuma instrução tira a pergunta antes de um comando. Quem pergunta é o código, que não lê esses arquivos.
+- Um arquivo que existe e não pode ser lido para o turno e diz por quê. O limite é de 64 KiB cada, e um link do projeto não pode levar para fora dele.
+- Arquivos em subpastas não são carregados, e um `@arquivo` dentro do `CLAUDE.md` não é expandido.
 
 ### Onde ficam as coisas
 
@@ -302,10 +315,9 @@ Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras 
 
 O dcode está no começo. O que vem a seguir, na ordem do [plano completo](docs/pm/ROADMAP.pt-BR.md):
 
-1. Carregar o `AGENTS.md` sozinho. Hoje o prompt manda o modelo ler o `AGENTS.md` ou o `CLAUDE.md`, e quem decide é o modelo.
-2. Memória que dura de uma conversa para a outra.
-3. Um fluxo de trabalho com passos que o agente não consegue pular.
-4. Um sandbox em volta dos comandos, no macOS e no Linux.
+1. Memória que dura de uma conversa para a outra.
+2. Um fluxo de trabalho com passos que o agente não consegue pular.
+3. Um sandbox em volta dos comandos, no macOS e no Linux.
 
 Também não há compactação, então uma conversa muito longa acaba quando enche a janela do modelo. Windows não é suportado, e Claude é a única família de modelo.
 

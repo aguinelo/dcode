@@ -120,17 +120,20 @@ A escolha é **configuração** (`credential.backend`), nunca flag do comando qu
 
 | Arquivo | Escopo | Precedência no mesmo diretório |
 |---|---|---|
-| `AGENTS.md` | compartilhado entre ferramentas de agente (RN-4) | menor |
+| `CLAUDE.md` | compartilhado; muitos projetos só têm este (RN-4) | menor |
+| `AGENTS.md` | compartilhado entre ferramentas de agente (RN-4) | do meio |
 | `DCODE.md` | específico do dcode | **maior** |
 
-Ambos são lidos e **empilhados**; `DCODE.md` aparece depois, na posição de maior peso.
+Os três são lidos e **empilhados**; `DCODE.md` aparece por último, na posição de maior peso. Arquivos de texto igual no mesmo diretório entram uma vez, pelo de maior precedência.
+
+Arquivo ausente ou vazio é silêncio. Arquivo que existe e não serve — sem permissão, que não é arquivo comum, que não é texto UTF-8, com mais de 64 KiB, ou link que leva para fora do workspace — é erro visível, com o caminho. Nada é cortado.
 
 ### 4.1 Algoritmo de descoberta
 
 Executado **uma vez, na criação da sessão** (RN-5):
 
-1. Raiz de config do usuário: `AGENTS.md`, depois `DCODE.md` → `SourceUser`.
-2. Da raiz do workspace até o diretório da sessão, **de cima para baixo**, no máximo `InstructionsMaxDepth` níveis: em cada um, `AGENTS.md` e depois `DCODE.md`.
+1. Raiz de config do usuário: `CLAUDE.md`, `AGENTS.md`, depois `DCODE.md` → `SourceUser`.
+2. Da raiz do workspace até o diretório da sessão, **de cima para baixo**, no máximo `InstructionsMaxDepth` níveis: em cada um, `CLAUDE.md`, `AGENTS.md` e depois `DCODE.md`.
    - Nível igual à raiz do workspace → `SourceProject`.
    - Níveis abaixo → `SourceDirectory`.
 3. Arquivo de requisitos do administrador, se houver → `SourceLocked`.
@@ -259,7 +262,7 @@ Comando de projeto vence comando de usuário de mesmo nome. Colisão é registra
 - `Resolve` é pura sobre camadas já carregadas.
 - Todo `Value` tem `Origin` não vazio (RN-8).
 - Descoberta nunca lê acima da raiz do workspace.
-- No mesmo diretório, `DCODE.md` aparece depois de `AGENTS.md` na lista resultante.
+- No mesmo diretório, `AGENTS.md` aparece depois de `CLAUDE.md`, e `DCODE.md` depois dos dois, na lista resultante.
 - Descoberta é congelada na criação da sessão; arquivo criado depois não altera a cadeia (RN-5).
 - `OutOfChain` detecta instrução em diretório tocado e fora da cadeia, e o resultado vira lembrete anexado, nunca prefixo (RN-6).
 - `Expand` é determinística e não realiza I/O nem executa processo (RN-10).
@@ -292,3 +295,4 @@ Comando de projeto vence comando de usuário de mesmo nome. Colisão é registra
 - [202610162300 — Toda chave lida está no esquema](changelog/202610162300-toda-chave-lida-esta-no-esquema.md)
 - [202610180100 — A spec segue o código](changelog/202610180100-a-spec-segue-o-codigo.md)
 - [202610180300 — Valor que não converte é dito, não trocado pelo padrão](changelog/202610180300-valor-que-nao-converte-e-dito.md)
+- [202612221700 — O CLAUDE.md também é lido](changelog/202612221700-o-claude-md-tambem-e-lido.md)

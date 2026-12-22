@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -22,6 +23,9 @@ const (
 
 	UILang = "ui.lang"
 
+	// BehaviorInstructions turns off the reading of instruction files.
+	BehaviorInstructions = "behavior.instructions_enabled"
+
 	// ModelAnthropicWorkspace is for a key that belongs to no workspace.
 	ModelAnthropicWorkspace = "model.anthropic_workspace"
 )
@@ -30,7 +34,13 @@ const (
 const DefaultModel = "claude-opus-5-6"
 
 // variables are the keys that an environment variable can set.
-var variables = map[string]string{ModelName: "DCODE_MODEL", ModelBaseURL: "DCODE_BASE_URL", ModelAnthropicWorkspace: "DCODE_ANTHROPIC_WORKSPACE", UILang: "DCODE_LANG"}
+var variables = map[string]string{
+	ModelName:               "DCODE_MODEL",
+	ModelBaseURL:            "DCODE_BASE_URL",
+	ModelAnthropicWorkspace: "DCODE_ANTHROPIC_WORKSPACE",
+	UILang:                  "DCODE_LANG",
+	BehaviorInstructions:    "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED",
+}
 
 const credentialVariable = "DCODE_API_KEY"
 
@@ -73,6 +83,19 @@ func (r Resolved) String(key, def string) string {
 		return v.Value
 	}
 	return def
+}
+
+// Bool returns a switch, or def if nobody set it.
+func (r Resolved) Bool(key string, def bool) (bool, error) {
+	v, ok := r.values[key]
+	if !ok {
+		return def, nil
+	}
+	on, err := strconv.ParseBool(v.Value)
+	if err != nil {
+		return def, fmt.Errorf("%s is %q, and it has to be true or false (set in %s)", key, v.Value, v.Origin)
+	}
+	return on, nil
 }
 
 // Resolve merges layers, the weakest first. It is pure.
@@ -171,11 +194,11 @@ func readFile(path string) (map[string]string, error) {
 
 var (
 	section    = regexp.MustCompile(`^\[([A-Za-z0-9_-]+)\]\s*(?:#.*)?$`)
-	assignment = regexp.MustCompile(`^([A-Za-z0-9_-]+)\s*=\s*(?:"((?:[^"\\]|\\["\\])*)"|'([^']*)')\s*(?:#.*)?$`)
+	assignment = regexp.MustCompile(`^([A-Za-z0-9_-]+)\s*=\s*(?:"((?:[^"\\]|\\["\\])*)"|'([^']*)'|(true|false))\s*(?:#.*)?$`)
 )
 
 // parse reads the part of TOML the settings need: sections, and keys with text
-// in quotes. Anything else is an error, never skipped, and the error does not
+// in quotes, true or false. Anything else is an error, never skipped, and the error does not
 // repeat the line: it can hold a secret.
 func parse(text string) (map[string]string, error) {
 	values, prefix := map[string]string{}, ""
@@ -192,7 +215,7 @@ func parse(text string) (map[string]string, error) {
 		if m == nil {
 			return nil, fmt.Errorf("line %d is neither a [section] nor a key = \"value\"", i+1)
 		}
-		key, value := prefix+m[1], strings.NewReplacer(`\"`, `"`, `\\`, `\`).Replace(m[2])+m[3]
+		key, value := prefix+m[1], strings.NewReplacer(`\"`, `"`, `\\`, `\`).Replace(m[2])+m[3]+m[4]
 		if value == "" {
 			return nil, fmt.Errorf("line %d: %s has no value", i+1, key)
 		}

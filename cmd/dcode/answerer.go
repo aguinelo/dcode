@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/config"
 	"github.com/aguinelo/dcode/internal/loop"
 	"github.com/aguinelo/dcode/internal/provider"
@@ -37,7 +38,15 @@ func answerer(getenv func(string) string, useScript bool, log *slog.Logger) (mod
 	if err != nil {
 		return "", nil, err
 	}
-	engine, err := loop.New(loop.Config{Model: chosen.Value, Provider: provider.New(family, transport), Log: log})
+	cfg := loop.Config{Model: chosen.Value, Provider: provider.New(family, transport), Log: log}
+	instructed, err := settings.Bool(config.BehaviorInstructions, true)
+	if err != nil {
+		return "", nil, err
+	}
+	if instructed {
+		cfg.Instructions = func(workspace string) ([]behavior.Instruction, error) { return config.Instructions(getenv, workspace) }
+	}
+	engine, err := loop.New(cfg)
 	if err != nil {
 		return "", nil, err
 	}

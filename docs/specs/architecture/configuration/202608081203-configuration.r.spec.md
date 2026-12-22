@@ -62,6 +62,8 @@ Config que contenha campo com aparência de credencial é recusada na inicializa
 ### RN-4 — `AGENTS.md` é o formato compartilhado; `DCODE.md` é o específico
 `AGENTS.md` virou convenção entre ferramentas de agente. Ler esse arquivo significa aproveitar instrução que o usuário já escreveu (US-5).
 
+`CLAUDE.md` é lido pelo mesmo motivo: muitos projetos só têm esse. Perde para o `AGENTS.md`, que não é de uma ferramenta só.
+
 `DCODE.md` existe para instrução que deve valer **só** para o dcode (US-6). No mesmo diretório, `DCODE.md` tem precedência — é o mais específico.
 
 Escrever um formato próprio e ignorar o compartilhado seria custo para o usuário sem ganho para o produto.

@@ -124,6 +124,7 @@ const (
 
 type Instruction struct {
     Source   InstructionSource
+    File     string // nome do arquivo, sem caminho; é a origem que o modelo vê
     Scope    string // caminho ao qual se aplica; vazio = global
     Locked   bool   // travada por administrador (RN-4)
     Text     string

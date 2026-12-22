@@ -23,7 +23,7 @@ dcode is an open source (MIT) AI coding agent, written in Go, that runs in your 
 - **Commands need approval:** the whole command appears on the screen and runs only with your yes. No answer in two minutes counts as a no.
 - **Protected edits:** the agent only edits a file it has already read. If you changed the file meanwhile, the edit is refused until it reads your version.
 - **Fast and light:** opens in 29 ms and uses 13 MB of memory, [less than Claude Code, Codex and OpenCode](#comparison). It is a single executable, a 4 MB download, with no Node, Python or Docker.
-- **Lean prompt:** the system prompt is under 350 words, and the history is built to use the provider's cache, which charges less for what the model has already read.
+- **Lean prompt:** dcode's own system prompt is under 350 words, and the history is built to use the provider's cache, which charges less for what the model has already read.
 - **Sessions that continue:** close the terminal and resume the conversation later, where it stopped.
 - **Private:** dcode talks straight to the model's API, with your key. There is no server in between and no telemetry, and conversations stay on your machine.
 - **Open to other clients:** the agent runs as a local service with an HTTP API, and the terminal screen is one possible client.
@@ -228,6 +228,9 @@ name = "claude-opus-5-6"
 
 [ui]
 lang = "en"
+
+[behavior]
+instructions_enabled = true
 ```
 
 An environment variable wins over the file.
@@ -239,11 +242,21 @@ An environment variable wins over the file.
 | `DCODE_BASE_URL` | `model.base_url` | Another address for the API |
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | The workspace, for a key that belongs to none |
 | `DCODE_LANG` | `ui.lang` | `en` or `pt-BR`. By default, the language of your system |
+| `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` stops reading the [instruction files](#instruction-files) |
 | `DCODE_CONFIG_DIR` | | Where `config.toml` is |
 | `DCODE_STATE_DIR` | | Where the conversations are |
 | `DCODE_SOCKET` | | The unix socket of the daemon |
 | `NO_COLOR` | | Any value turns colors off |
 | `DCODE_ASCII` | | `1` draws the screen without special characters |
+
+### Instruction files
+
+dcode reads `CLAUDE.md`, `AGENTS.md` and `DCODE.md` when a conversation starts, and gives them to the model with the name of each one. It looks first in the configuration directory, for what you want in every project, and then in the directory where you opened dcode. Where two files disagree, the later one wins: the project over yours, and `DCODE.md` over `AGENTS.md` over `CLAUDE.md`.
+
+- A conversation keeps the instructions it started with. A change in a file is for the next one.
+- No instruction removes the question before a command. That question is code and does not read these files.
+- A file that is there and cannot be read stops the turn and says why. The limit is 64 KiB each, and a link in a project cannot lead out of it.
+- Files in subdirectories are not loaded, and an `@file` inside `CLAUDE.md` is not expanded.
 
 ### Where things are
 
@@ -302,10 +315,9 @@ Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules o
 
 dcode is early software. What comes next, in the order of the [full plan](docs/pm/ROADMAP.pt-BR.md):
 
-1. Loading `AGENTS.md` by itself. Today the prompt tells the model to read `AGENTS.md` or `CLAUDE.md`, and the model decides.
-2. Memory that lasts from one conversation to the next.
-3. A workflow with steps the agent cannot skip.
-4. A sandbox around commands, on macOS and Linux.
+1. Memory that lasts from one conversation to the next.
+2. A workflow with steps the agent cannot skip.
+3. A sandbox around commands, on macOS and Linux.
 
 There is also no compaction, so a very long conversation ends when it fills the model's window. Windows is not supported, and Claude is the only model family.
 
