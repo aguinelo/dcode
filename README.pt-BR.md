@@ -22,7 +22,7 @@ O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, qu
 - **Custo por tarefa:** tokens e custo estimado em dólar de cada conversa, ao lado do resultado que você marcou: resolveu, resolveu com correção ou abandonou. O `dcode stats --days 7` [soma a semana](#custo-e-uso).
 - **Comandos só com aprovação:** o comando aparece inteiro na tela e só roda com o seu sim. Sem resposta em dois minutos, vale como não.
 - **Edição protegida:** o agente só edita um arquivo que já leu. Se você mudou o arquivo enquanto isso, a edição é recusada até ele ler a sua versão.
-- **Rápido e leve:** abre em cerca de 33 ms e usa 21 MB de memória.[^1] É um executável só, com download de 4 MB, sem Node, Python ou Docker.
+- **Rápido e leve:** abre em 29 ms e usa 13 MB de memória, [menos que Claude Code, Codex e OpenCode](#comparação). É um executável só, com download de 4 MB, sem Node, Python ou Docker.
 - **Prompt enxuto:** o prompt de sistema tem menos de 350 palavras, e o histórico é montado para aproveitar o cache do provedor, que cobra menos pelo que o modelo já leu.
 - **Sessões que continuam:** feche o terminal e retome a conversa depois, de onde ela parou.
 - **Privado:** o dcode fala direto com a API do modelo, com a sua chave. Não tem servidor no meio nem telemetria, e as conversas ficam na sua máquina.
@@ -31,7 +31,15 @@ O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, qu
 
 Funciona no macOS e no Linux, com os modelos Claude, e tem interface em português do Brasil e em inglês.
 
-[^1]: Mediana de 20 aberturas num Apple M5 com macOS, do comando até o campo de mensagem aparecer, numa conversa vazia e sem chamada ao modelo. Medido em 2026-12-22.
+## Comparação
+
+| | dcode | Claude Code | Codex | OpenCode |
+|---|---:|---:|---:|---:|
+| Memória parado | **13 MB** | 41 MB | 94 MB | 299 MB |
+| Tempo para abrir | **29 ms** | 68 ms | 45 ms | 243 ms |
+| Tamanho do executável | **10 MB** | 324 MB | 285 MB | 224 MB |
+
+Medido em 2026-12-22 num Apple M5, com o Claude Code 2.1.355, o Codex 0.179.0 e o OpenCode 2.6.7, numa conversa vazia e sem chamar modelo. Os números falam de leveza, não da qualidade do código, e os outros três têm mais recursos. [Método, script e dados](docs/benchmarks/2026-12-22-terminal-agents.md), em inglês.
 
 ## O que dá para pedir
 

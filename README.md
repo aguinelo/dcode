@@ -22,7 +22,7 @@ dcode is an open source (MIT) AI coding agent, written in Go, that runs in your 
 - **Cost per task:** tokens and estimated cost in dollars for each conversation, next to the result you marked: solved, solved after a fix, or abandoned. `dcode stats --days 7` [adds up the week](#cost-and-usage).
 - **Commands need approval:** the whole command appears on the screen and runs only with your yes. No answer in two minutes counts as a no.
 - **Protected edits:** the agent only edits a file it has already read. If you changed the file meanwhile, the edit is refused until it reads your version.
-- **Fast and light:** opens in about 33 ms and uses 21 MB of memory.[^1] It is a single executable, a 4 MB download, with no Node, Python or Docker.
+- **Fast and light:** opens in 29 ms and uses 13 MB of memory, [less than Claude Code, Codex and OpenCode](#comparison). It is a single executable, a 4 MB download, with no Node, Python or Docker.
 - **Lean prompt:** the system prompt is under 350 words, and the history is built to use the provider's cache, which charges less for what the model has already read.
 - **Sessions that continue:** close the terminal and resume the conversation later, where it stopped.
 - **Private:** dcode talks straight to the model's API, with your key. There is no server in between and no telemetry, and conversations stay on your machine.
@@ -31,7 +31,15 @@ dcode is an open source (MIT) AI coding agent, written in Go, that runs in your 
 
 It runs on macOS and Linux, with Claude models, and its interface speaks English and Brazilian Portuguese.
 
-[^1]: Median of 20 launches on an Apple M5 with macOS, from the command until the message line appears, in an empty conversation with no call to the model. Measured on 2026-12-22.
+## Comparison
+
+| | dcode | Claude Code | Codex | OpenCode |
+|---|---:|---:|---:|---:|
+| Idle memory | **13 MB** | 41 MB | 94 MB | 299 MB |
+| Time to open | **29 ms** | 68 ms | 45 ms | 243 ms |
+| Size of the executable | **10 MB** | 324 MB | 285 MB | 224 MB |
+
+Measured on 2026-12-22 on an Apple M5, with Claude Code 2.1.355, Codex 0.179.0 and OpenCode 2.6.7, in an empty conversation with no call to a model. The numbers are about weight, not about the quality of the code, and the other three have more features. [Method, script and data](docs/benchmarks/2026-12-22-terminal-agents.md).
 
 ## What you can ask
 
