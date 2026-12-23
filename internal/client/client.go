@@ -102,6 +102,11 @@ func (c *Client) Judge(ctx context.Context, id string, v protocol.Verdict) error
 	return c.call(ctx, http.MethodPost, sessionPath(id, "/verdict"), protocol.VerdictRequest{Verdict: v}, nil)
 }
 
+// SetMode changes what the session can do.
+func (c *Client) SetMode(ctx context.Context, id, mode string) error {
+	return c.call(ctx, http.MethodPost, sessionPath(id, "/mode"), protocol.ModeRequest{Mode: mode}, nil)
+}
+
 func sessionPath(id, rest string) string { return "/sessions/" + url.PathEscape(id) + rest }
 
 func (c *Client) call(ctx context.Context, method, path string, in, out any) error {

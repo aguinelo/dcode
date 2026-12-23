@@ -66,6 +66,7 @@ func TestRender_Golden(t *testing.T) {
 			ask(s.daemon, "a", "q1", "go test -race ./...")
 			s.shows("Esperando")
 		}},
+		{"mode", 72, 20, Look{Color: true}, func(s *screen) { s.inMode("auto", "full-access") }},
 		{"help", 100, 24, Look{}, func(s *screen) { s.typed("?") }},
 		{"menu", 80, 24, Look{}, func(s *screen) { s.typed("/"); s.key(tea.KeyDown) }},
 	} {

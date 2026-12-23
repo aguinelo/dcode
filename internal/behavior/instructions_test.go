@@ -6,7 +6,7 @@ import (
 )
 
 func TestInstructionsComeLastWithWhereTheyCameFrom(t *testing.T) {
-	p := Prompt{Doctrine: Default(), Boundary: AskBeforeCommands, Instructions: []Instruction{
+	p := Prompt{Doctrine: Default(), Boundary: Boundary("workspace-write"), Instructions: []Instruction{
 		{Source: SourceUser, File: "AGENTS.md", Text: "FIRST"},
 		{Source: SourceProject, File: "CLAUDE.md", Text: "SECOND"},
 	}}
@@ -30,7 +30,7 @@ func TestInstructionsComeLastWithWhereTheyCameFrom(t *testing.T) {
 }
 
 func TestInstructionsOnlyAdd(t *testing.T) {
-	p := Prompt{Doctrine: Default(), Boundary: AskBeforeCommands}
+	p := Prompt{Doctrine: Default(), Boundary: Boundary("workspace-write")}
 	without, err := Build(p, FormulationFor("claude"))
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +52,7 @@ func TestNothingLearnedComesAfterWhatAPersonWrote(t *testing.T) {
 	learned, user, project := Instruction{Source: SourceLearned, File: "memory.md", Text: "LEARNED"},
 		Instruction{Source: SourceUser, File: "AGENTS.md", Text: "USER"}, Instruction{Source: SourceProject, File: "AGENTS.md", Text: "PROJECT"}
 	for _, order := range [][]Instruction{{learned, user, project}, {user, learned, project}, {project, user, learned}, {project, learned, user}} {
-		got, err := Build(Prompt{Doctrine: Default(), Boundary: AskBeforeCommands, Instructions: order}, nil)
+		got, err := Build(Prompt{Doctrine: Default(), Boundary: Boundary("workspace-write"), Instructions: order}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

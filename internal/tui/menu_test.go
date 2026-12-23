@@ -53,6 +53,7 @@ func TestMenu_Tab(t *testing.T) {
 	s = opened(t, nil)
 	s.typed("/")
 	s.key(tea.KeyDown)
+	s.key(tea.KeyDown)
 	s.key(tea.KeyTab)
 	s.typed("o caminho certo")
 	s.key(tea.KeyEnter)

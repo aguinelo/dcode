@@ -87,5 +87,5 @@ func (m *model) menuLines() []string {
 
 // command says what a command does.
 func (t text) command(name string) string {
-	return map[string]string{"/lang": t.HelpLang, "/note": t.HelpNote, "/verdict": t.HelpVerdict}[name]
+	return map[string]string{"/lang": t.HelpLang, "/mode": t.HelpMode, "/note": t.HelpNote, "/verdict": t.HelpVerdict}[name]
 }

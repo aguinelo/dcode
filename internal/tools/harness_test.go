@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/aguinelo/dcode/internal/policy"
 )
 
 type bench struct {
@@ -22,10 +24,21 @@ func newBench(t *testing.T, lim Limits) *bench {
 		t.Fatal(err)
 	}
 	b := &bench{t: t, dir: dir, state: NewState(), tools: map[string]Tool{}}
-	for _, tool := range New(dir, lim, nil) {
+	b.hold(lim, free)
+	return b
+}
+
+// free holds nothing, for the tests of what the sandbox has no part in.
+var free = in(policy.ModeFullAccess)
+
+func in(mode policy.SandboxMode) Hold {
+	return Hold{Mode: func() policy.SandboxMode { return mode }}
+}
+
+func (b *bench) hold(lim Limits, h Hold) {
+	for _, tool := range New(b.dir, lim, h) {
 		b.tools[tool.Name()] = tool
 	}
-	return b
 }
 
 func (b *bench) file(name, content string) {

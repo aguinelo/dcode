@@ -108,6 +108,14 @@ func (d *fakeDaemon) Judge(_ context.Context, id string, v protocol.Verdict) err
 	return d.hear(id + " " + string(v))
 }
 
+func (d *fakeDaemon) SetMode(_ context.Context, id, mode string) error {
+	if err := d.hear(id + " mode " + mode); err != nil {
+		return err
+	}
+	d.emit(id, protocol.EventSessionModeChanged, protocol.ModeChanged{Mode: mode})
+	return nil
+}
+
 func (d *fakeDaemon) hear(said string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()

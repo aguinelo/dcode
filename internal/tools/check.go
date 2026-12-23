@@ -6,8 +6,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/aguinelo/dcode/internal/sandbox"
 )
 
 // maxCheckOutput is how many bytes of a check are kept: its last ones, where
@@ -29,13 +27,13 @@ type Checked struct {
 }
 
 // Check runs the command that says whether the work is good, for at most limit.
-func Check(ctx context.Context, workspace, command string, limit time.Duration, cage *sandbox.Config) Checked {
+func Check(ctx context.Context, workspace, command string, limit time.Duration, hold Hold) Checked {
 	out := &tail{max: maxCheckOutput}
-	end := runBash(ctx, bashCall{workspace, command, AccessWorkspace, cage}, limit, out)
+	end := runBash(ctx, bashCall{workspace, command, AccessWorkspace, hold.mode(), hold.Sandbox}, limit, out)
 	text, cut := out.text()
 	return Checked{
 		Passed: end.passed(), Ran: end.exit != exitCannotRun && end.exit != exitNotFound,
-		Output: withNote(text, end.note), Cut: cut,
+		Output: withNote(withNote(text, end.note), end.aside), Cut: cut,
 	}
 }
 
@@ -45,6 +43,7 @@ type ending struct {
 	note    string // what to say of it; empty if it ended well
 	stopped bool   // it did not end by itself
 	code    string // when stopped
+	aside   string // what was put out of the way after it; empty if nothing
 }
 
 func (e ending) passed() bool { return e.exit == 0 && e.note == "" }

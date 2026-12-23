@@ -205,6 +205,12 @@ func advance(s protocol.Session, e protocol.Event) (protocol.Session, error) {
 		if s.ID != id {
 			return s, fmt.Errorf("%s describes session %q", e.Type, s.ID)
 		}
+	case protocol.EventSessionModeChanged:
+		var p protocol.ModeChanged
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return s, fmt.Errorf("read %s: %w", e.Type, err)
+		}
+		s.Mode, s.SandboxMode = p.Mode, p.SandboxMode
 	case protocol.EventTurnStarted, protocol.EventApprovalResolved:
 		s.State = protocol.SessionStateRunning
 	case protocol.EventApprovalRequired:

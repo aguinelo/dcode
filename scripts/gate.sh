@@ -35,13 +35,17 @@ go=$(awk '$1 == "go" { print $2 }' "$work/linux/go.mod")
 cache=$HOME/Library/Caches/dcode-gate
 mkdir -p "$cache"
 
-macos() { cd "$work/macos" && make check; }
+# DCODE_TEST_SANDBOX makes a test of the sandbox fail where it would skip.
+macos() { cd "$work/macos" && DCODE_TEST_SANDBOX=1 make check; }
 
+# The sandbox of Linux makes namespaces inside the container, which the profile
+# of Docker does not let it do.
 linux() {
-	docker run --rm --init --user "$(id -u):$(id -g)" \
+	docker build -q --build-arg "GO=$go" -t "dcode-gate:$go" - <"$work/linux/scripts/gate.Dockerfile" || return
+	docker run --rm --init --security-opt seccomp=unconfined --security-opt systempaths=unconfined --user "$(id -u):$(id -g)" \
 		-v "$work/linux:/src" -v "$cache:/cache" -w /src \
 		-e HOME=/tmp -e GOCACHE=/cache/build -e GOMODCACHE=/cache/mod -e GOTOOLCHAIN=local \
-		"golang:$go" make check
+		-e DCODE_TEST_SANDBOX=1 "dcode-gate:$go" make check
 }
 
 secrets() {

@@ -53,6 +53,8 @@ func (m *model) pressed(msg tea.KeyPressMsg) tea.Cmd {
 		m.queueToLine()
 	case "tab":
 		m.expanded = !m.expanded
+	case "shift+tab":
+		return m.nextMode()
 	case "pgup", "pgdown", "home", "end":
 		m.move(key)
 	default:

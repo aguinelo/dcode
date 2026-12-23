@@ -4,9 +4,9 @@ Cada fase é um loop: repete o mesmo ciclo até os critérios de saída ficarem
 verdes. O [plano](PLAN.pt-BR.md) diz o porquê, o [backlog](BACKLOG.pt-BR.md)
 detalha as tarefas, e este arquivo diz a ordem e quando cada fase acaba.
 
-**Fase atual:** 7, fronteira. O sandbox do macOS e a tabela de decisão da T12 estão
-prontos. Falta o segundo loop: o Linux, os modos e a liberação para outros projetos.
-Da fase 6, a T13, a T14 e a T15 esperam revisão.
+**Fase atual:** 7, fronteira. A T12 está pronta e espera revisão: sandbox no macOS e no
+Linux, e os três modos. Para fechar a fase falta o dcode concluir uma tarefa em outro
+projeto. Da fase 6, a T13, a T14 e a T15 esperam revisão.
 
 A v0 fechou em 22/12/2026, com o aceite da T11: o dcode fez uma mudança real neste
 repositório, e o Aguinelo deu o veredito "resolveu". A conferência está no
@@ -55,7 +55,7 @@ são cortadas no backlog quando a fase anterior fechar.
 **Mudança de 22/12/2026, aprovada pelo Aguinelo:** a fase 6, Comportamento, é nova
 e vem antes do sandbox. É uma exceção à regra de só aceitar recurso com falha
 contada, e vale só para T13, T14 e T15. O resto da regra continua: cada um entra
-com chave de liga/desliga. Até a fase 7 fechar, o dcode só roda neste repositório.
+com chave de liga/desliga. O dcode ficou só neste repositório até a T12, em 23/12/2026.
 
 ## Quando a TUI aparece
 

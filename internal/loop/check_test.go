@@ -1,11 +1,14 @@
 package loop
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
 )
@@ -13,7 +16,7 @@ import (
 const wantsOK = "echo looking for ok; test -f ok"
 
 func checkedBy(command string) Config {
-	return Config{Check: true, Criterion: Criterion{Name: command, Command: command}}
+	return Config{Check: true, Mode: policy.ModeFullAccess, Criterion: Criterion{Name: command, Command: command}}
 }
 
 // answering runs a turn, giving each question the next answer.
@@ -73,7 +76,7 @@ func (s *script) last(n int) string {
 func TestCheck_AFailureGoesBackUntilItPasses(t *testing.T) {
 	s := &script{answers: [][]provider.StreamEvent{writes("1", "a"), says("done"), writes("2", "ok"), says("fixed")}}
 	b := newBenchWith(t, s, checkedBy(wantsOK))
-	events := b.answering("go", true, true)
+	events := b.turn("go")
 	if got := reason(t, events); got != protocol.ReasonDone {
 		t.Errorf("ended by %s", got)
 	}
@@ -97,7 +100,7 @@ func TestCheck_AFailureGoesBackUntilItPasses(t *testing.T) {
 func TestCheck_WithoutProgressTheTurnSaysSo(t *testing.T) {
 	s := &script{answers: [][]provider.StreamEvent{writes("1", "a"), says("done"), says("done!"), says("I cannot")}}
 	b := newBenchWith(t, s, checkedBy(wantsOK))
-	events := b.answering("go", true, true, true)
+	events := b.turn("go")
 	if got := reason(t, events); got != protocol.ReasonIncomplete {
 		t.Errorf("ended by %s", got)
 	}
@@ -127,8 +130,8 @@ func TestCheck_WhatCannotRunIsSaidOnce(t *testing.T) {
 		unavailable   int
 	}{
 		{"no command", "", nil, "no command", 0},
-		{"a no", wantsOK, []bool{false}, "did not allow", 1},
-		{"a command that does not exist", "no-such-command-here", []bool{true}, "could not run", 1},
+		{"a no", "rm -rf nothing", []bool{false}, "did not allow", 1},
+		{"a command that does not exist", "no-such-command-here", nil, "could not run", 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := &script{answers: [][]provider.StreamEvent{writes("1", "a"), says("done"), says("nothing was checked")}}
@@ -145,23 +148,27 @@ func TestCheck_WhatCannotRunIsSaidOnce(t *testing.T) {
 }
 
 func TestCheck_TheModelCanRunItItself(t *testing.T) {
+	const counted = "echo x >> runs; " + wantsOK
 	for _, c := range []struct {
 		name    string
 		answers [][]provider.StreamEvent
-		yes     int
 		checks  int
+		runs    int
 	}{
-		{"it passed", [][]provider.StreamEvent{writes("1", "ok"), runs("2", " "+wantsOK+"\n"), says("done")}, 1, 1},
-		{"it failed, and is not asked for twice", [][]provider.StreamEvent{writes("1", "a"), runs("2", wantsOK), says("done"), writes("3", "ok"), says("fixed")}, 2, 2},
-		{"a change came after it", [][]provider.StreamEvent{writes("1", "ok"), runs("2", wantsOK), writes("3", "b"), says("done")}, 2, 2},
-		{"it passed, and nothing changed after", [][]provider.StreamEvent{writes("1", "ok"), runs("2", wantsOK), runs("3", "true"), says("done")}, 2, 1},
-		{"another command is not it", [][]provider.StreamEvent{writes("1", "ok"), runs("2", "true"), says("done")}, 2, 1},
+		{"it passed", [][]provider.StreamEvent{writes("1", "ok"), runs("2", " "+counted+"\n"), says("done")}, 1, 1},
+		{"it failed, and does not run twice", [][]provider.StreamEvent{writes("1", "a"), runs("2", counted), says("done"), writes("3", "ok"), says("fixed")}, 2, 2},
+		{"a change came after it", [][]provider.StreamEvent{writes("1", "ok"), runs("2", counted), writes("3", "b"), says("done")}, 2, 2},
+		{"it passed, and nothing changed after", [][]provider.StreamEvent{writes("1", "ok"), runs("2", counted), runs("3", "true"), says("done")}, 1, 1},
+		{"another command is not it", [][]provider.StreamEvent{writes("1", "ok"), runs("2", "true"), says("done")}, 1, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			b := newBenchWith(t, &script{answers: c.answers}, checkedBy(wantsOK))
-			events := b.answering("go", slices.Repeat([]bool{true}, c.yes)...)
-			if asked(events) != c.yes || len(checks(t, events)) != c.checks || reason(t, events) != protocol.ReasonDone {
+			b := newBenchWith(t, &script{answers: c.answers}, checkedBy(counted))
+			events := b.turn("go")
+			if asked(events) != 0 || len(checks(t, events)) != c.checks || reason(t, events) != protocol.ReasonDone {
 				t.Errorf("%d questions, %+v, %s", asked(events), checks(t, events), reason(t, events))
+			}
+			if data, _ := os.ReadFile(filepath.Join(b.workspace, "runs")); strings.Count(string(data), "x") != c.runs {
+				t.Errorf("ran %d times, not %d", strings.Count(string(data), "x"), c.runs)
 			}
 		})
 	}
@@ -172,13 +179,13 @@ func TestCheck_AChangeByACommandCounts(t *testing.T) {
 	if out, err := exec.Command("git", "-C", b.workspace, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if events := b.answering("go", true, true); len(checks(t, events)) != 1 || reason(t, events) != protocol.ReasonDone {
+	if events := b.turn("go"); len(checks(t, events)) != 1 || reason(t, events) != protocol.ReasonDone {
 		t.Errorf("got %s", kinds(events))
 	}
 }
 
 func TestCheck_AnInterruptedTurnIsCheckedInTheNext(t *testing.T) {
-	b := newBenchWith(t, &script{answers: [][]provider.StreamEvent{writes("1", "ok"), says("done"), says("going on")}}, checkedBy(wantsOK))
+	b := newBenchWith(t, &script{answers: [][]provider.StreamEvent{writes("1", "ok"), says("done"), says("going on")}}, checkedBy("rm -rf nothing; "+wantsOK))
 	b.submit("go")
 	b.until(protocol.EventApprovalRequired)
 	b.session.Interrupt()
@@ -192,7 +199,7 @@ func TestCheck_AnInterruptedTurnIsCheckedInTheNext(t *testing.T) {
 
 func TestCheck_WhatPassedCanGetWorse(t *testing.T) {
 	s := &script{answers: [][]provider.StreamEvent{writes("1", "a"), runs("2", "test ! -f b"), writes("3", "b"), says("done"), says("no")}}
-	events := newBenchWith(t, s, checkedBy("test ! -f b")).answering("go", true, true, true)
+	events := newBenchWith(t, s, checkedBy("test ! -f b")).turn("go")
 	got := checks(t, events)
 	if len(got) != 3 || got[0].Moved != "first" || got[1].Moved != "backward" || got[2].Moved != "stalled" || reason(t, events) != protocol.ReasonIncomplete {
 		t.Errorf("%s after %+v", reason(t, events), got)

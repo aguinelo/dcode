@@ -23,6 +23,10 @@ func TestServer_NotesAndVerdicts(t *testing.T) {
 		{s.ID, "verdict", `{"verdict":"abandoned"}`, 204, ""},
 		{s.ID, "verdict", `{"verdict":"great"}`, 400, protocol.CodeInvalidInput},
 		{s.ID, "verdict", `{"note":1}`, 400, protocol.CodeInvalidInput},
+		{s.ID, "mode", `{"mode":"auto"}`, 204, ""},
+		{s.ID, "mode", `{"mode":"yolo"}`, 400, protocol.CodeInvalidInput},
+		{s.ID, "mode", `{}`, 400, protocol.CodeInvalidInput},
+		{"none", "mode", `{"mode":"auto"}`, 404, protocol.CodeSessionNotFound},
 		{"none", "verdict", `{"verdict":"solved"}`, 404, protocol.CodeSessionNotFound},
 	} {
 		status, body := d.call("POST", "/sessions/"+c.session+"/"+c.path, c.body)

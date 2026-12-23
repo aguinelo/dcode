@@ -235,6 +235,13 @@ func (m *model) footer() string {
 	if right == protocol.ScriptedModel {
 		right, shown = m.words.Scripted, plain
 	}
+	mode, r := m.badge()
+	width := ansi.StringWidth(right)
+	right = look.paint(shown, right)
+	if mode != "" {
+		width += ansi.StringWidth(mode) + 3
+		right = look.paint(r, mode) + "   " + right
+	}
 	hint := m.words.Hint
 	if m.judging.open {
 		hint = m.words.NoVerdict
@@ -245,7 +252,7 @@ func (m *model) footer() string {
 	} else if len(m.offered()) > 0 {
 		hint = m.words.MenuHint
 	}
-	room, left := m.inner()-2-ansi.StringWidth(right)-3, ""
+	room, left := m.inner()-2-width-3, ""
 	for _, part := range strings.Split(hint, "   ") {
 		if left != "" {
 			part = left + "   " + part
@@ -258,7 +265,7 @@ func (m *model) footer() string {
 	if left != "" {
 		left = "  " + look.paint(dim, left)
 	}
-	return spread(left, look.paint(shown, right), m.inner())
+	return spread(left, right, m.inner())
 }
 
 // listLines draws the conversations around the chosen one.
@@ -314,6 +321,7 @@ func (m *model) helpLines() []string {
 		{"^C", m.words.HelpStop},
 		{"Esc", m.words.HelpQueue},
 		{"Tab", m.words.HelpExpand},
+		{"Shift+Tab", m.words.HelpNextMode},
 		{"^R", m.words.HelpSessions},
 		{"PgUp  PgDn  ↑  ↓", m.words.HelpScroll},
 		{"Home  End", m.words.HelpEnds},
@@ -321,6 +329,7 @@ func (m *model) helpLines() []string {
 		{"/note", m.words.HelpNote},
 		{"/verdict", m.words.HelpVerdict},
 		{"/lang", m.words.HelpLang},
+		{"/mode", m.words.HelpMode},
 	} {
 		lines = append(lines, fmt.Sprintf("  %-28s%s", row[0], row[1]))
 	}

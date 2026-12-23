@@ -136,7 +136,7 @@ func (r *run) runCheck(ctx context.Context, c Criterion) (result tools.Checked, 
 	case no != nil:
 		return result, "the check of the project, " + c.Command + ", did not run: " + no.Output, nil
 	}
-	result = tools.Check(ctx, r.turn.Session.Workspace, c.Command, checkLimit, r.engine.cfg.Sandbox)
+	result = tools.Check(ctx, r.turn.Session.Workspace, c.Command, checkLimit, r.hold())
 	if ctx.Err() != nil {
 		return result, "", ctx.Err()
 	}

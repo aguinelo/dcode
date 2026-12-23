@@ -35,16 +35,29 @@ Say only what you checked. If you did not run it, do not say that it works; say 
 	}
 }
 
-// AskBeforeCommands is the boundary while there is no sandbox. It says what
-// the policy does, so the model can plan around it; the policy is what holds.
-const AskBeforeCommands = `You can read and change files inside the workspace without asking. For a path outside it, and for files such as .env or those of git, the person is asked.
+// What a session can do in each mode. It says what the policy and the sandbox
+// do, so that the model can plan around it; they are what holds.
+const (
+	readsOnly = `This session only reads: nothing can be changed, and the person is not asked. Commands run in a sandbox that writes nowhere and has no network, so a build or a test may not work. Find out what the work needs, and answer with a plan. The person lets you work by changing the mode of the session; do not look for a way around it.`
 
-Each command you give bash is shown to the person, who allows or denies it. To ask, make the call; do not ask in your answer first. Prefer one clear command to a long chain, so that it is easy to judge. If a command is denied, do not try to get the same effect in another way: go on without it, or say what you need.`
-
-// InSandbox is the boundary when the system holds the commands.
-const InSandbox = `You can read and change files inside the workspace without asking. For a path outside it, and for files such as .env or those of git, the person is asked.
+	inSandbox = `You can read and change files inside the workspace without asking. For a path outside it, and for files such as .env or those of git, the person is asked.
 
 Commands run in a sandbox, without asking: they write only in the workspace and in temporary directories, and have no network. When a command needs more, say so in its access field; the person is asked then. To ask, make the call; do not ask in your answer first. If something is denied, do not try to get the same effect in another way: go on without it, or say what you need.`
+
+	notHeld = `Nothing holds what you do: you can read and change any file, and commands run with no sandbox and with the network, without asking. The person is still asked before a few things, such as rm -rf, a push that rewrites history, or changing .env or the files of git. To ask, make the call. If something is denied, do not try to get the same effect in another way. Stay in the workspace unless the work needs more.`
+)
+
+// Boundary says what a session can do, by the mode of its sandbox. One that is
+// not known only reads.
+func Boundary(sandboxMode string) string {
+	switch sandboxMode {
+	case "workspace-write":
+		return inSandbox
+	case "full-access":
+		return notHeld
+	}
+	return readsOnly
+}
 
 // InstructionSource is who an instruction comes from.
 type InstructionSource string

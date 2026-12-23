@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/session"
 )
 
@@ -21,6 +22,7 @@ type Config struct {
 	StateDir string
 	Model    string
 	Runner   session.Runner
+	Mode     policy.Pair  // of new sessions
 	Log      *slog.Logger // slog.Default if nil
 	Ready    func()       // called once the socket accepts connections; may be nil
 
@@ -36,7 +38,7 @@ func Run(ctx context.Context, cfg Config) error {
 	// The store comes first: its lock settles which daemon owns the sessions
 	// before either of them touches the socket.
 	store, err := session.OpenStore(session.Config{
-		Dir: filepath.Join(cfg.StateDir, "sessions"), Model: cfg.Model, Runner: cfg.Runner, Log: cfg.Log,
+		Dir: filepath.Join(cfg.StateDir, "sessions"), Model: cfg.Model, Runner: cfg.Runner, Log: cfg.Log, Mode: cfg.Mode,
 		ApprovalTimeout: cfg.ApprovalTimeout,
 	})
 	if err != nil {

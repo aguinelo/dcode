@@ -30,6 +30,7 @@ type Daemon interface {
 	Resolve(ctx context.Context, id, approvalID string, decision protocol.ApprovalDecision) error
 	Note(ctx context.Context, id, text string) error
 	Judge(ctx context.Context, id string, v protocol.Verdict) error
+	SetMode(ctx context.Context, id, mode string) error
 	Follow(ctx context.Context, id string, from uint64, onEvent func(protocol.Event), onLink func(error)) error
 }
 
@@ -115,6 +116,7 @@ type model struct {
 	notice   string
 	judging  judging
 	menu     menu
+	mode     modeChange
 	quitting bool // ^C was pressed once on an empty line
 	help     bool
 	expanded bool
@@ -197,7 +199,7 @@ func (m *model) open(id string, fresh bool) tea.Cmd {
 		m.queueToLine() // it was meant for the session being left
 	}
 	m.opening++
-	m.talk, m.fresh, m.link, m.judging = transcript{}, fresh, nil, judging{}
+	m.talk, m.fresh, m.link, m.judging, m.mode = transcript{}, fresh, nil, judging{}, modeChange{}
 	m.sending, m.interrupting, m.pinned, m.choosing, m.waiting = false, false, false, false, false
 	m.follow = startFollowing(m.ctx, m.opts.Daemon, id)
 	return m.follow.next
@@ -253,6 +255,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		}
 	case feedbackMsg:
 		return m.told(msg)
+	case modeMsg:
+		return m.modeSet(msg)
 	case goneMsg:
 		m.fatal = fmt.Errorf("the daemon stopped: %w", msg.err)
 		return tea.Quit

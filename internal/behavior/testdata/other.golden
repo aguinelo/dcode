@@ -20,7 +20,7 @@ Do not delete or overwrite work you did not make, publish anything or change git
 
 You can read and change files inside the workspace without asking. For a path outside it, and for files such as .env or those of git, the person is asked.
 
-Each command you give bash is shown to the person, who allows or denies it. To ask, make the call; do not ask in your answer first. Prefer one clear command to a long chain, so that it is easy to judge. If a command is denied, do not try to get the same effect in another way: go on without it, or say what you need.
+Commands run in a sandbox, without asking: they write only in the workspace and in temporary directories, and have no network. When a command needs more, say so in its access field; the person is asked then. To ask, make the call; do not ask in your answer first. If something is denied, do not try to get the same effect in another way: go on without it, or say what you need.
 
 # Style
 

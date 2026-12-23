@@ -9,7 +9,7 @@
 
 <p align="center">English | <a href="README.pt-BR.md">Português</a></p>
 
-dcode is an open source (MIT) AI coding agent, written in Go, that runs in your terminal. It reads your codebase, edits files, runs commands, tests and Git, and works through multi-step tasks from a request in plain language. On macOS, commands run in a sandbox: work inside the project goes on without interrupting you, and leaving it needs your yes. Every conversation records what it used in tokens and in dollars.
+dcode is an open source (MIT) AI coding agent, written in Go, that runs in your terminal. It reads your codebase, edits files, runs commands, tests and Git, and works through multi-step tasks from a request in plain language. Commands run in a sandbox: work inside the project goes on without interrupting you, and leaving it needs your yes. Every conversation records what it used in tokens and in dollars.
 
 <p align="center"><a href="#install"><b>Install</b></a> &nbsp;|&nbsp; <a href="#highlights"><b>Highlights</b></a> &nbsp;|&nbsp; <a href="#how-a-turn-works"><b>How it works</b></a> &nbsp;|&nbsp; <a href="#roadmap"><b>Roadmap</b></a></p>
 
@@ -20,7 +20,7 @@ dcode is an open source (MIT) AI coding agent, written in Go, that runs in your 
 ## Highlights
 
 - **Cost per task:** tokens and estimated cost in dollars for each conversation, next to the result you marked: solved, solved after a fix, or abandoned. `dcode stats --days 7` [adds up the week](#cost-and-usage).
-- **You decide what leaves the project:** on macOS, work inside it runs in a sandbox without interrupting you. The network, files outside and secrets wait for your yes. No answer in two minutes counts as a no.
+- **You decide what leaves the project:** work inside it runs in a sandbox without interrupting you. The network, files outside and secrets wait for your yes, and no answer in two minutes counts as a no. [Three modes](#modes) say how far it goes: only read, work in the project, or no limit.
 - **Done means checked:** an agent that changed files does not finish before running the [command that checks your project](#the-required-check). The program holds this step. If the check fails, the agent goes back to work or says that it failed.
 - **Protected edits:** the agent only edits a file it has already read. If you changed the file meanwhile, the edit is refused until it reads your version.
 - **Fast and light:** opens in 29 ms and uses 13 MB of memory, [less than Claude Code, Codex and OpenCode](#comparison). It is a single executable, a 4 MB download, with no Node, Python or Docker.
@@ -56,6 +56,7 @@ explain how login works in this project
 - [Install](#install)
 - [First conversation](#first-conversation)
 - [Commands and keys](#commands-and-keys)
+- [Modes](#modes)
 - [How a turn works](#how-a-turn-works)
 - [Safety and privacy](#safety-and-privacy)
 - [Cost and usage](#cost-and-usage)
@@ -67,7 +68,9 @@ explain how login works in this project
 ## Install
 
 > [!WARNING]
-> The sandbox works on macOS. On Linux there is none yet: dcode asks before each command, and one that you allow can do anything your user can. In both, dcode edits files inside the directory you open without asking, so have your work committed.
+> dcode edits files and runs commands inside the directory you open without asking, so have your work committed.
+
+macOS needs nothing else. On Linux the sandbox is [bubblewrap](https://github.com/containers/bubblewrap), from the package of the same name: `apt install bubblewrap`, `dnf install bubblewrap` or `pacman -S bubblewrap`. Without it, dcode says what is missing and does not open.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | sh
@@ -137,6 +140,7 @@ If your key belongs to no workspace, the API also asks for a workspace id. Set i
 | <kbd>Shift</kbd>+<kbd>Enter</kbd>, <kbd>Alt</kbd>+<kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd> | Breaks the line |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Interrupts the turn. With no turn it clears the line, and pressed again it quits |
 | <kbd>Tab</kbd> | Opens and closes the output of the tools |
+| <kbd>Shift</kbd>+<kbd>Tab</kbd> | Goes to the next [mode](#modes) |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Chooses another conversation |
 | <kbd>Esc</kbd> | Brings the queued message back to the line |
 | <kbd>PgUp</kbd>, <kbd>PgDn</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> | Move through the conversation |
@@ -147,9 +151,22 @@ If your key belongs to no workspace, the API also asks for a workspace id. Set i
 |---|---|
 | `/note <text>` | Writes something down for you. The model does not read it |
 | `/verdict` | Says how the conversation went, or changes what you said |
+| `/mode`, `/mode plan` | Shows or changes the [mode](#modes) |
 | `/lang en`, `/lang pt-BR` | Changes the language of the interface |
 
 Type `/` to see the commands: <kbd>Tab</kbd> completes and <kbd>Enter</kbd> uses. Their names are in English in every language of the interface. A command that does not exist stays on the line, with a warning, and does not go to the model.
+
+## Modes
+
+The mode says what dcode can do in this conversation. It is always on screen, next to the model.
+
+| Mode | Files | Commands | Asks you |
+|---|---|---|---|
+| `plan` | Only reads | In a sandbox that writes nowhere, with no network | Never: what is not reading is refused |
+| `assist` | Changes the project | In a sandbox that writes only in the project | To use the network, leave the project or touch secrets and git |
+| `auto` | Changes any file | With no sandbox and with the network | Only about what destroys or publishes, and about secrets and git in the project |
+
+A conversation starts in `assist`. Change it with <kbd>Shift</kbd>+<kbd>Tab</kbd> or with `/mode`, even in the middle of a turn: what is running goes on as it started, and the next action already follows the new mode. In `auto` a command can do anything your user can, so use it where a mistake costs little, such as a disposable machine.
 
 ## How a turn works
 
@@ -180,17 +197,22 @@ The log only grows, and the context of each call is built from it. The start of 
 
 What dcode does by itself, in code, whatever the model says:
 
-- On macOS, the system itself holds each command, through Seatbelt. It writes only in the project, in temporary directories and in the caches of toolchains such as Go and npm. It has no network, except servers on your own machine.
+- The system itself holds each command, through Seatbelt on macOS and bubblewrap on Linux. In `assist`, the default [mode](#modes), it writes only in the project, in temporary directories and in the caches of toolchains such as Go and npm. It has no network, except servers on your own machine, on macOS, or those the command starts itself, on Linux.
 - In the sandbox, a command cannot write the hooks and settings of git, which would run later outside it. It also cannot read where credentials usually are, such as `~/.aws` and `~/.ssh`, nor the environment of other programs.
 - dcode asks before a command uses the network or leaves the sandbox, before it reads or changes a file outside the project, and before it touches `.env`, keys, lock files, `.git` and `.dcode`. It also asks about commands that destroy or publish, such as `rm -rf`, `git push --force` and `npm publish`.
 - A yes is for one call. There is no "always allow".
-- If the sandbox cannot be used on your Mac, dcode says why and does not open the conversation.
-- On Linux, until the sandbox is there, each command needs your answer.
+- If the sandbox cannot be used on your machine, dcode says why and does not open the conversation.
 - `DCODE_API_KEY` is taken out of the environment of each command. The rest of your environment goes in.
 - The key comes only from the environment. dcode never writes it to disk and refuses to read it from the configuration file.
 - A configuration file inside a project is not read, so a repository cannot choose where your key is sent.
 
-The sandbox has limits. A command can read most of your files, the project's `.env` included, and what it prints goes to the model. It reaches servers on your own machine, such as a local database. Asking about destructive commands is attention, not a barrier: the same thing can be written in another way.
+The sandbox has limits. A command can read most of your files, the project's `.env` included, and what it prints goes to the model. On macOS it reaches servers on your own machine, such as a local database. Asking about destructive commands is attention, not a barrier: the same thing can be written in another way.
+
+On Linux there are three more things to know:
+
+- Each command gets an empty `/tmp`, which goes away when it ends. `/var/tmp` stays.
+- A new git repository made by a command, in a place where there was none, is only put aside after the command ends: its `.git` becomes `.git.held`, and the model is told.
+- Ubuntu 24.04 and later stop bubblewrap by default. dcode shows the commands that allow it.
 
 What leaves your machine is what the model needs: your messages, the content of the files it reads and the output of the commands it runs, all sent to the API you configured. dcode has no telemetry and does not look for new versions.
 
@@ -238,6 +260,10 @@ instructions_enabled = true
 enabled = true
 max_entries = 40
 
+[sandbox]
+mode = "workspace-write"
+approval_policy = "on-request"
+
 [verify]
 command = "make check"
 
@@ -255,6 +281,9 @@ An environment variable wins over the file.
 | `DCODE_ANTHROPIC_WORKSPACE` | `model.anthropic_workspace` | The workspace, for a key that belongs to none |
 | `DCODE_LANG` | `ui.lang` | `en` or `pt-BR`. By default, the language of your system |
 | `DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED` | `behavior.instructions_enabled` | `false` stops reading the [instruction files](#instruction-files) |
+| `DCODE_SANDBOX_MODE` | `sandbox.mode` | What new conversations can do: `read-only`, `workspace-write` (the default) or `full-access` |
+| `DCODE_APPROVAL_POLICY` | `sandbox.approval_policy` | When dcode asks: `untrusted` before each change and command, `on-request` (the default) to go beyond the limit, or `never`, which refuses instead of asking |
+| `DCODE_SANDBOX_BACKEND` | `sandbox.backend` | `auto` (the default), `seatbelt`, `bubblewrap` or `none`, which only goes with `full-access` |
 | `DCODE_VERIFY_COMMAND` | `verify.command` | The command that [checks the project](#the-required-check) |
 | `DCODE_DONE_ENABLED` | `done.enabled` | `false` lets a task end without the check |
 | `DCODE_MEMORY_ENABLED` | `memory.enabled` | `false` turns [memory](#memory) off: nothing is read or noted |
@@ -303,7 +332,7 @@ When dcode changes files, it does not end the task before running the command th
 - With no command set, dcode says that nothing was checked.
 - A conversation that only read files runs nothing.
 
-On macOS the check runs in the sandbox, without asking. On Linux it needs your answer, like any command. The configuration file is the same for every project, so when each one has its own command, set it where you start dcode:
+The check runs in the sandbox, without asking. The configuration file is the same for every project, so when each one has its own command, set it where you start dcode:
 
 ```bash
 DCODE_VERIFY_COMMAND="npm test" dcode
@@ -369,7 +398,7 @@ Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules o
 
 ## Roadmap
 
-dcode is early software. What comes next, from the [full plan](docs/pm/ROADMAP.pt-BR.md), is the sandbox on Linux and a choice of how much dcode may do by itself.
+dcode is early software. What comes next, from the [full plan](docs/pm/ROADMAP.pt-BR.md), comes out of its use in real projects: each improvement answers a failure that was seen and measured.
 
 There is also no compaction, so a very long conversation ends when it fills the model's window. Windows is not supported, and Claude is the only model family.
 

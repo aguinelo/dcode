@@ -1,12 +1,11 @@
 
 
-
-
     Enter                       Envia a mensagem
     Shift+Enter  Alt+Enter  ^J  Quebra a linha sem enviar
     ^C                          Interrompe o turno. Sem turno, limpa a linha; de novo, sai
     Esc                         Traz a fila de volta para a linha
     Tab                         Abre e fecha as ações
+    Shift+Tab                   Passa para o próximo modo
     ^R                          Escolhe outra conversa. Escreva para filtrar
     PgUp  PgDn  ↑  ↓            Rolam a conversa
     Home  End                   Começo e fim da conversa
@@ -14,6 +13,7 @@
     /note                       Grava o que você escrever depois. O modelo não lê
     /verdict                    Diz como a conversa terminou, ou muda o que foi dito
     /lang                       Mostra ou troca o idioma da interface
+    /mode                       Mostra ou troca o modo: plan, assist ou auto
 
     Qualquer tecla volta para a conversa
 

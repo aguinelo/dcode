@@ -10,11 +10,9 @@ import (
 var update = flag.Bool("update", false, "rewrite the golden files")
 
 func TestThePromptOfASession(t *testing.T) {
-	for _, family := range []string{"claude", "other", "sandbox"} {
-		boundary := AskBeforeCommands
-		if family == "sandbox" {
-			boundary = InSandbox
-		}
+	for family, boundary := range map[string]string{
+		"claude": Boundary("workspace-write"), "other": Boundary("workspace-write"), "plan": Boundary("read-only"), "auto": Boundary("full-access"),
+	} {
 		got, err := Build(Prompt{Doctrine: Default(), Boundary: boundary}, FormulationFor(family))
 		if err != nil {
 			t.Fatal(err)
@@ -62,7 +60,7 @@ func TestBuildKeepsTheOrderAndTheRules(t *testing.T) {
 }
 
 func TestBuildFailsWithoutWhatItCannotDoWithout(t *testing.T) {
-	full := Prompt{Doctrine: Default(), Boundary: AskBeforeCommands}
+	full := Prompt{Doctrine: Default(), Boundary: Boundary("workspace-write")}
 	for name, change := range map[string]func(*Prompt){
 		"identity": func(p *Prompt) { p.Doctrine.Identity = "" },
 		"safety":   func(p *Prompt) { p.Doctrine.Safety = " " },
@@ -77,7 +75,7 @@ func TestBuildFailsWithoutWhatItCannotDoWithout(t *testing.T) {
 }
 
 func TestAnEmptySectionLeavesNoTrace(t *testing.T) {
-	p := Prompt{Doctrine: Default(), Boundary: AskBeforeCommands}
+	p := Prompt{Doctrine: Default(), Boundary: Boundary("workspace-write")}
 	p.Doctrine.Style = ""
 	got, err := Build(p, FormulationFor("other"))
 	if err != nil || strings.Contains(got, "Style") {

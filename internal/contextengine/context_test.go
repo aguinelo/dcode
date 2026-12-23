@@ -78,6 +78,43 @@ func TestSameLogSameContext(t *testing.T) {
 	}
 }
 
+// The prompt says the mode the session had when it was made. A later one is told
+// with the next thing the person says, once.
+func TestAModeIsToldWhenItChanged(t *testing.T) {
+	const start = `{"seq":1,"type":"session.created","payload":{"sandbox_mode":"%s"}}
+{"seq":2,"type":"session.mode_changed","payload":{"mode":"plan","sandbox_mode":"read-only"}}
+{"seq":3,"type":"turn.started","payload":{"text":"one"}}
+{"seq":4,"type":"session.context","payload":{"instructions":"x"}}
+`
+	read := func(lines string) []string {
+		s, err := Fold(events(t, lines))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var said []string
+		for _, m := range s.History {
+			said = append(said, m.Text)
+		}
+		return said
+	}
+	if got := read(start); got[0] != "one" {
+		t.Errorf("told before the prompt: %q", got)
+	}
+	auto := `{"seq":5,"type":"session.mode_changed","payload":{"mode":"auto","sandbox_mode":"full-access"}}
+`
+	two := `{"seq":6,"type":"turn.started","payload":{"text":"two"}}
+{"seq":7,"type":"turn.started","payload":{"text":"three"}}
+`
+	if got := read(start + auto + two); !strings.HasPrefix(got[1], "<reminder>") || !strings.HasSuffix(got[1], "\n\ntwo") || got[2] != "three" {
+		t.Errorf("read %q", got)
+	}
+	back := `{"seq":5,"type":"session.mode_changed","payload":{"mode":"plan","sandbox_mode":"read-only"}}
+`
+	if got := read(start + auto + back + two); got[1] != "two" {
+		t.Errorf("a change that came undone was told: %q", got)
+	}
+}
+
 // What was sent once is sent again unchanged, whatever comes after it. The
 // cache and the provider's check of signed reasoning both depend on this.
 func TestContextOnlyGrows(t *testing.T) {

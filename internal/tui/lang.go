@@ -36,6 +36,9 @@ type text struct {
 	NoVerdict, Judged, JudgedNow                string // Judged and JudgedNow come before a verdict
 	Parked, Noted, EmptyNote, NoTalkYet         string
 	HelpLang, LangNow, NoLang                   string // LangNow takes a language; NoLang what was typed and the languages
+	HelpMode, HelpNextMode                      string
+	ModeNow, NoMode, UnnamedMode                string // ModeNow takes a mode and what it does; NoMode what was typed and the modes; UnnamedMode the sandbox and the modes
+	PlanDoes, AssistDoes, AutoDoes              string
 	MenuHint, NoCommand                         string // NoCommand takes what was typed and the commands
 	StillFails, NotChecked, NoCheck, Verified   string
 	Verify                                      string
@@ -78,8 +81,11 @@ var languages = map[string]text{
 		HowDidItGo: "Como terminou esta conversa?", Solved: "resolveu", Fixed: "resolveu com correção", Abandoned: "abandonou",
 		NoVerdict: "1, 2 ou 3 responde   Esc segue sem responder", Judged: "veredito gravado:", JudgedNow: "agora:",
 		HelpLang: "Mostra ou troca o idioma da interface", LangNow: "idioma da interface: %s", NoLang: "não há o idioma %q; há %s",
+		HelpMode: "Mostra ou troca o modo: plan, assist ou auto", HelpNextMode: "Passa para o próximo modo",
+		ModeNow: "modo %s: %s", NoMode: "não há o modo %q; há %s", UnnamedMode: "a configuração escolheu o sandbox %s, que não é nenhum dos modos; há %s",
+		PlanDoes: "só lê e planeja", AssistDoes: "trabalha no projeto, pergunta para sair dele", AutoDoes: "sem sandbox, quase nunca pergunta",
 		MenuHint: "↑↓ escolhe   Tab completa   Enter usa   Esc fecha", NoCommand: "não há o comando %s; há %s",
-		Parked: "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta para anotar",
+		Parked: "volta quando a linha esvaziar", Noted: "nota gravada", EmptyNote: "escreva a nota depois de /note", NoTalkYet: "ainda não há conversa aberta",
 		Read: "Ler|Lendo", Search: "Procurar|Procurando", List: "Listar|Listando",
 		Edit: "Editar|Editando", Write: "Escrever|Escrevendo", Run: "Rodar|Rodando", Learn: "Anotar|Anotando", Verify: "Conferir|Conferindo",
 		StillFails: "a verificação do projeto ainda falha; o trabalho não terminou",
@@ -122,8 +128,11 @@ var languages = map[string]text{
 		HowDidItGo: "How did this conversation go?", Solved: "solved", Fixed: "solved after a fix", Abandoned: "abandoned",
 		NoVerdict: "1, 2 or 3 answers   Esc goes on without answering", Judged: "verdict recorded:", JudgedNow: "now:",
 		HelpLang: "Shows or changes the interface language", LangNow: "interface language: %s", NoLang: "there is no language %q; there are %s",
+		HelpMode: "Shows or changes the mode: plan, assist or auto", HelpNextMode: "Goes to the next mode",
+		ModeNow: "mode %s: %s", NoMode: "there is no mode %q; there are %s", UnnamedMode: "the settings chose the sandbox %s, which is none of the modes; there are %s",
+		PlanDoes: "only reads and plans", AssistDoes: "works in the project, asks to leave it", AutoDoes: "no sandbox, almost never asks",
 		MenuHint: "↑↓ choose   Tab completes   Enter uses   Esc closes", NoCommand: "there is no command %s; there are %s",
-		Parked: "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation to write on yet",
+		Parked: "comes back when the line is empty", Noted: "note recorded", EmptyNote: "write the note after /note", NoTalkYet: "there is no open conversation yet",
 		Read: "Read|Reading", Search: "Search|Searching", List: "List|Listing",
 		Edit: "Edit|Editing", Write: "Write|Writing", Run: "Run|Running", Learn: "Note|Noting", Verify: "Check|Checking",
 		StillFails: "the check of the project still fails; the work is not done",

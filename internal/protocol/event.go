@@ -12,21 +12,22 @@ type EventType string
 
 // The event types v0 emits.
 const (
-	EventSessionCreated   EventType = "session.created"        // Session
-	EventSessionContext   EventType = "session.context"        // SessionContext
-	EventTurnStarted      EventType = "turn.started"           // TurnStarted
-	EventMessageDelta     EventType = "message.delta"          // MessageDelta
-	EventToolRequested    EventType = "tool.requested"         // ToolRequested
-	EventMessageEnded     EventType = "message.ended"          // MessageEnded
-	EventToolCompleted    EventType = "tool.completed"         // ToolCompleted
-	EventTurnCompleted    EventType = "turn.completed"         // TurnCompleted
-	EventApprovalRequired EventType = "tool.approval_required" // ApprovalRequest
-	EventApprovalResolved EventType = "tool.approval_resolved" // ApprovalResolved
-	EventDoneChecked      EventType = "done.checked"           // DoneChecked
-	EventModelCalled      EventType = "model.called"           // ModelCalled
-	EventSessionNote      EventType = "session.note"           // Note
-	EventSessionVerdict   EventType = "session.verdict"        // VerdictGiven
-	EventSessionError     EventType = "session.error"          // Error
+	EventSessionCreated     EventType = "session.created"        // Session
+	EventSessionContext     EventType = "session.context"        // SessionContext
+	EventTurnStarted        EventType = "turn.started"           // TurnStarted
+	EventMessageDelta       EventType = "message.delta"          // MessageDelta
+	EventToolRequested      EventType = "tool.requested"         // ToolRequested
+	EventMessageEnded       EventType = "message.ended"          // MessageEnded
+	EventToolCompleted      EventType = "tool.completed"         // ToolCompleted
+	EventTurnCompleted      EventType = "turn.completed"         // TurnCompleted
+	EventApprovalRequired   EventType = "tool.approval_required" // ApprovalRequest
+	EventApprovalResolved   EventType = "tool.approval_resolved" // ApprovalResolved
+	EventDoneChecked        EventType = "done.checked"           // DoneChecked
+	EventModelCalled        EventType = "model.called"           // ModelCalled
+	EventSessionNote        EventType = "session.note"           // Note
+	EventSessionVerdict     EventType = "session.verdict"        // VerdictGiven
+	EventSessionModeChanged EventType = "session.mode_changed"   // ModeChanged
+	EventSessionError       EventType = "session.error"          // Error
 )
 
 // Event is one numbered fact in a session log.
@@ -174,6 +175,22 @@ const (
 	CodeApprovalAlreadyResolved = "approval_already_resolved"
 	CodeApprovalExpired         = "approval_expired"
 )
+
+// ModeChanged records what a session can do from here on.
+type ModeChanged struct {
+	Previous    string `json:"previous,omitempty"`
+	Mode        string `json:"mode"` // empty if what holds it has no name
+	SandboxMode string `json:"sandbox_mode"`
+}
+
+// Modes are the names of what a session can do, from the least freedom to the
+// most.
+var Modes = []string{"plan", "assist", "auto"}
+
+// ModeRequest changes what a session can do.
+type ModeRequest struct {
+	Mode string `json:"mode"`
+}
 
 // CreateSessionRequest asks for a new session.
 type CreateSessionRequest struct {

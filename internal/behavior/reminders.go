@@ -23,3 +23,9 @@ func NotChecked(why string) string {
 
 Tell the person, in a sentence or two, what was checked in this turn, if anything, and what was not. Do not repeat your answer, and do not try to run the check another way.`)
 }
+
+// ModeChanged tells the model what it can do from now on. The prompt stays as
+// it was sent, so this takes the place of what it says.
+func ModeChanged(sandboxMode string) string {
+	return reminder("The person changed what you can do in this session. This takes the place of what the boundary section says:\n\n" + Boundary(sandboxMode))
+}

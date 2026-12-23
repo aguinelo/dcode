@@ -18,6 +18,9 @@ type seatbelt struct {
 
 func (seatbelt) Name() string { return BackendSeatbelt }
 
+// Settle has nothing to do: the system refuses by name what is not there yet.
+func (seatbelt) Settle() ([]string, error) { return nil, nil }
+
 func (s seatbelt) Available() error {
 	out, err := exec.Command(s.program, "-p", "(version 1)(allow default)", "/usr/bin/true").CombinedOutput()
 	if err != nil {

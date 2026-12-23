@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/aguinelo/dcode/internal/contextengine"
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
 	"github.com/aguinelo/dcode/internal/session"
@@ -20,7 +21,7 @@ import (
 // number failAt fails.
 func direct(t *testing.T, s *script, failAt int, ask func() (bool, bool, error)) ([]protocol.Event, error) {
 	t.Helper()
-	engine, err := New(Config{Model: model, Provider: s, Log: slog.New(slog.DiscardHandler)})
+	engine, err := New(Config{Model: model, Provider: s, Mode: policy.ModeFullAccess, Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,6 +40,7 @@ func direct(t *testing.T, s *script, failAt int, ask func() (bool, bool, error))
 	return log, errors.Join(engine.Run(t.Context(), session.Turn{
 		ID: "t", Session: protocol.Session{ID: "s", Model: model, Workspace: t.TempDir()},
 		Events: func() []protocol.Event { return log },
+		Mode:   func() policy.Pair { return askAll },
 		Ask:    func(context.Context, protocol.ApprovalRequest) (bool, bool, error) { return ask() },
 	}, emit))
 }

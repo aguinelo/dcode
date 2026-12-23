@@ -122,14 +122,10 @@ func (r *run) permit(ctx context.Context, callID string, request policy.Request)
 	return no(denied(verdict.Reason))
 }
 
-// judge decides on a request. Where nothing holds a command, a person sees
-// each one.
+// judge decides on a request, as the session is at this moment.
 func (r *run) judge(request policy.Request) policy.Verdict {
-	verdict := policy.Evaluate(request, policy.ModeWorkspaceWrite, policy.PolicyOnRequest, policy.DefaultRules(), policy.WithheldNetwork{}, policy.Access.Inside)
-	if request.Command != "" && r.engine.cfg.Sandbox == nil && verdict.Decision != policy.DecisionDeny {
-		return policy.Verdict{Decision: policy.DecisionEscalate, Boundary: policy.BoundaryCommand, Reason: "commands run without a sandbox"}
-	}
-	return verdict
+	mode := r.mode()
+	return policy.Evaluate(request, mode.Sandbox, mode.Approval, r.engine.rules, policy.WithheldNetwork{}, policy.Access.Inside)
 }
 
 func (r *run) find(name string) tools.Tool {

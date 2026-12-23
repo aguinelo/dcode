@@ -20,7 +20,7 @@ const (
 	BoundaryNetwork   = "network"
 	BoundaryWrite     = "workspace_write"
 	BoundaryRead      = "filesystem_read"
-	BoundaryCommand   = "command" // any command, where there is no sandbox
+	BoundaryCommand   = "command" // any command, where the session asks about each
 	BoundaryRuleWrite = "rule:write"
 	BoundaryRuleRead  = "rule:read"
 	BoundaryRule      = "rule:command"

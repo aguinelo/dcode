@@ -36,6 +36,7 @@ func TestClient_NotesAndVerdicts(t *testing.T) {
 		c.Note(ctx, s.ID, "went the wrong way"), // while the turn runs
 		c.Judge(ctx, s.ID, protocol.VerdictAbandoned),
 		c.Judge(ctx, s.ID, protocol.VerdictFixed),
+		c.SetMode(ctx, s.ID, "plan"),
 	} {
 		if err != nil {
 			t.Fatal(err)
@@ -44,6 +45,7 @@ func TestClient_NotesAndVerdicts(t *testing.T) {
 	for what, err := range map[string]error{
 		"an empty note":   c.Note(ctx, s.ID, " \n"),
 		"another verdict": c.Judge(ctx, s.ID, "great"),
+		"another mode":    c.SetMode(ctx, s.ID, "yolo"),
 	} {
 		var refused *Error
 		if !errors.As(err, &refused) || refused.Code != protocol.CodeInvalidInput {

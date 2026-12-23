@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
 )
@@ -12,9 +13,9 @@ import (
 // it is written in the middle of a turn.
 func TestLoop_NotesDoNotReachTheModel(t *testing.T) {
 	talk := func(note bool) [][]string {
-		b := newBench(t, &script{answers: [][]provider.StreamEvent{
+		b := newBenchIn(t, &script{answers: [][]provider.StreamEvent{
 			answer(calls("c1", "bash", in{"command": "true"}), done("one")), answer(text("Done."), done("two")), answer(text("Again."), done("three")),
-		}})
+		}}, Config{Mode: policy.ModeFullAccess}, askAll)
 		say := func() {
 			if note {
 				if err := b.session.Note("this goes nowhere"); err != nil {

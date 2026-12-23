@@ -61,7 +61,7 @@ const (
 	BoundaryNetwork Boundary = "network"
 	BoundaryWrite   Boundary = "workspace_write"
 	BoundaryRead    Boundary = "filesystem_read"
-	BoundaryCommand Boundary = "command" // any command, where there is no sandbox
+	BoundaryCommand Boundary = "command" // any command, where the session asks about each
 
 	// These ask for attention and hold nothing back.
 	BoundaryRuleWrite   Boundary = "rule:write"
@@ -106,14 +106,26 @@ func Evaluate(r Request, mode SandboxMode, pol ApprovalPolicy, rules Rules, net 
 	if v.Decision == DecisionAllow {
 		v = rules.look(r, inWorkspace)
 	}
-	if v.Decision == DecisionAllow && pol == PolicyUntrusted && slices.ContainsFunc(r.Paths, func(a Access) bool { return a.Write && inWorkspace(a) }) {
-		v = Verdict{DecisionEscalate, BoundaryWrite, "this session asks before each change", ""}
+	if v.Decision == DecisionAllow && pol == PolicyUntrusted {
+		v = distrust(r, inWorkspace)
 	}
 	if v.Decision == DecisionEscalate && pol == PolicyNever {
 		v.Decision = DecisionDeny
 		v.Reason += ", and this session has nobody to ask"
 	}
 	return v
+}
+
+// distrust asks about what changes the workspace. What a command does cannot be
+// told from its text, so each one asks.
+func distrust(r Request, inWorkspace func(Access) bool) Verdict {
+	switch {
+	case r.Command != "":
+		return Verdict{DecisionEscalate, BoundaryCommand, "this session asks before each command", ""}
+	case slices.ContainsFunc(r.Paths, func(a Access) bool { return a.Write && inWorkspace(a) }):
+		return Verdict{DecisionEscalate, BoundaryWrite, "this session asks before each change", ""}
+	}
+	return Verdict{Decision: DecisionAllow}
 }
 
 // contained is the table of the modes. The widest crossing is the one named.

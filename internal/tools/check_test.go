@@ -27,7 +27,7 @@ func TestCheck(t *testing.T) {
 		if strings.HasPrefix(c.command, "sleep") {
 			limit = 100 * time.Millisecond
 		}
-		got := Check(t.Context(), t.TempDir(), c.command, limit, nil)
+		got := Check(t.Context(), t.TempDir(), c.command, limit, free)
 		if got.Passed != c.passed || got.Ran != c.ran || !strings.Contains(got.Output, c.says) {
 			t.Errorf("%s: %+v", c.command, got)
 		}
@@ -35,12 +35,12 @@ func TestCheck(t *testing.T) {
 			t.Errorf("%s: %d bytes", c.command, len(got.Output))
 		}
 	}
-	if got := Check(t.Context(), t.TempDir(), "seq 1 100000; exit 1", time.Minute, nil); !got.Cut || !strings.HasPrefix(got.Output, "[") {
+	if got := Check(t.Context(), t.TempDir(), "seq 1 100000; exit 1", time.Minute, free); !got.Cut || !strings.HasPrefix(got.Output, "[") {
 		t.Errorf("does not say what it dropped: %.80s", got.Output)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if got := Check(ctx, t.TempDir(), "true", time.Minute, nil); got.Passed {
+	if got := Check(ctx, t.TempDir(), "true", time.Minute, free); got.Passed {
 		t.Error("an interrupted check passed")
 	}
 }

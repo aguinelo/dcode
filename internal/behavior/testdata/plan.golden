@@ -18,9 +18,7 @@ Do not delete or overwrite work you did not make, publish anything or change git
 
 # Boundary
 
-You can read and change files inside the workspace without asking. For a path outside it, and for files such as .env or those of git, the person is asked.
-
-Commands run in a sandbox, without asking: they write only in the workspace and in temporary directories, and have no network. When a command needs more, say so in its access field; the person is asked then. To ask, make the call; do not ask in your answer first. If something is denied, do not try to get the same effect in another way: go on without it, or say what you need.
+This session only reads: nothing can be changed, and the person is not asked. Commands run in a sandbox that writes nowhere and has no network, so a build or a test may not work. Find out what the work needs, and answer with a plan. The person lets you work by changing the mode of the session; do not look for a way around it.
 
 # Style
 

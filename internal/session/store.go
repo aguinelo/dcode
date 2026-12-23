@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/protocol"
 )
 
@@ -29,6 +30,10 @@ type Turn struct {
 	ID      string
 	Text    string
 	Session protocol.Session
+
+	// Mode returns what the session can do at this moment. It can change while
+	// the turn runs, so it is asked for each call and never kept.
+	Mode func() policy.Pair
 
 	// Events returns all that the session has recorded, this turn included.
 	Events func() []protocol.Event
@@ -63,6 +68,7 @@ type Config struct {
 	Model  string // the model new sessions report
 	Runner Runner
 	Log    *slog.Logger
+	Mode   policy.Pair // of new sessions; zero if the runner has no use for one
 
 	ApprovalTimeout time.Duration // DefaultApprovalTimeout if zero
 }
@@ -127,6 +133,7 @@ func (s *Store) Create(workspace string) (*Session, error) {
 		State:     protocol.SessionStateIdle,
 		Workspace: filepath.Clean(workspace),
 		Model:     s.cfg.Model,
+		Mode:      s.cfg.Mode.Name(), SandboxMode: string(s.cfg.Mode.Sandbox),
 		CreatedAt: time.Now().UTC().Truncate(time.Millisecond),
 	})
 	if err != nil {
@@ -159,7 +166,14 @@ func (s *Store) Get(id string) (*Session, error) {
 	if err := endOpenTurn(log); err != nil {
 		return nil, errors.Join(err, log.Close())
 	}
-	return s.add(log), nil
+	sess := &Session{store: s, log: log}
+	if s.cfg.Mode.Sandbox != "" && log.Session().SandboxMode == "" { // from before there were modes
+		if err := sess.announce(s.cfg.Mode); err != nil {
+			return nil, errors.Join(err, log.Close())
+		}
+	}
+	s.live[id] = sess
+	return sess, nil
 }
 
 func (s *Store) add(log *EventLog) *Session {
@@ -261,6 +275,7 @@ func (s *Session) Submit(text string) (protocol.TurnStarted, error) {
 		defer cancel() // or the store keeps the context until it closes
 		s.run(ctx, Turn{
 			ID: started.TurnID, Text: text, Session: info,
+			Mode:   s.Mode,
 			Events: func() []protocol.Event { return s.log.Replay(1) },
 			Ask: func(ctx context.Context, req protocol.ApprovalRequest) (bool, bool, error) {
 				req.TurnID = started.TurnID

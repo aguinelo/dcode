@@ -4,7 +4,6 @@
 
 
 
-
   ❯ conserta o teste
 
   ✗ Rodar     go test ./...                                              0,0 s
@@ -16,7 +15,8 @@
 
 
       /lang       Mostra ou troca o idioma da interface
-    ❯ /note       Grava o que você escrever depois. O modelo não lê
+    ❯ /mode       Mostra ou troca o modo: plan, assist ou auto
+      /note       Grava o que você escrever depois. O modelo não lê
       /verdict    Diz como a conversa terminou, ou muda o que foi dito
   ╭──────────────────────────────────────────────────────────────────────────╮
   │ ❯ /                                                                      │

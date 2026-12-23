@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/protocol"
 )
 
@@ -30,10 +31,25 @@ type folding struct {
 	message *Message // the assistant's, still open
 	ended   bool     // it has all its text and calls
 	results map[string]ToolResult
+
+	mode string // of the sandbox, now
+	told string // and what the model believes it to be
 }
 
 func (f *folding) add(e protocol.Event) error {
 	switch e.Type {
+	case protocol.EventSessionCreated:
+		var p protocol.Session
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		f.mode = p.SandboxMode
+	case protocol.EventSessionModeChanged:
+		var p protocol.ModeChanged
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		f.mode = p.SandboxMode
 	case protocol.EventSessionContext:
 		var p protocol.SessionContext
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
@@ -42,7 +58,7 @@ func (f *folding) add(e protocol.Event) error {
 		if f.fixed {
 			return fmt.Errorf("the session already has its context")
 		}
-		f.fixed = true
+		f.fixed, f.told = true, f.mode // it was made for this mode
 		f.session.Instructions, f.session.Commit = p.Instructions, p.Commit
 		for _, t := range p.Tools {
 			f.session.Tools = append(f.session.Tools, ToolDef(t))
@@ -53,7 +69,12 @@ func (f *folding) add(e protocol.Event) error {
 			return err
 		}
 		f.close()
-		f.session.History = append(f.session.History, Message{Role: RoleUser, Text: p.Text})
+		text := p.Text
+		if f.fixed && f.mode != f.told {
+			text = behavior.ModeChanged(f.mode) + "\n\n" + text
+			f.told = f.mode
+		}
+		f.session.History = append(f.session.History, Message{Role: RoleUser, Text: text})
 	case protocol.EventMessageDelta:
 		var p protocol.MessageDelta
 		if err := json.Unmarshal(e.Payload, &p); err != nil {

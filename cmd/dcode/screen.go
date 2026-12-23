@@ -111,7 +111,7 @@ func connect(ctx context.Context, socket string, useScript bool) (*daemon, error
 		return d, nil
 	}
 	// Before anything is created: without a key there is nothing to run.
-	if _, _, err := answerer(os.Getenv, socket, useScript, slog.New(slog.DiscardHandler)); err != nil {
+	if _, err := answerer(os.Getenv, socket, useScript, slog.New(slog.DiscardHandler)); err != nil {
 		return nil, err
 	}
 	state, err := server.StateDir(os.Getenv)
@@ -127,7 +127,7 @@ func connect(ctx context.Context, socket string, useScript bool) (*daemon, error
 		return nil, fmt.Errorf("open the daemon log: %w", err)
 	}
 	logger := slog.New(slog.NewTextHandler(log, nil))
-	model, runner, err := answerer(os.Getenv, socket, useScript, logger)
+	answers, err := answerer(os.Getenv, socket, useScript, logger)
 	if err != nil {
 		log.Close()
 		return nil, err
@@ -138,7 +138,7 @@ func connect(ctx context.Context, socket string, useScript bool) (*daemon, error
 	var result error // set before ended closes
 	go func() {
 		result = server.Run(running, server.Config{
-			Socket: socket, StateDir: state, Model: model, Runner: runner, Log: logger, Ready: func() { close(ready) },
+			Socket: socket, StateDir: state, Model: answers.model, Runner: answers.runner, Mode: answers.mode, Log: logger, Ready: func() { close(ready) },
 		})
 		log.Close()
 		gone <- result

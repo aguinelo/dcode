@@ -17,7 +17,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T09 | TUI mínima | client-tui | T02 | done |
 | T10 | Medição de uso | usage-measurement | T07, T09 | done |
 | T11 | Aceite da v0 | — | T07 a T10 | done |
-| T12 | Sandbox e política | sandbox-policy | T15 | doing |
+| T12 | Sandbox e política | sandbox-policy | T15 | review |
 | T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | review |
 | T14 | Memória persistente | learned-memory | T13 | review |
 | T15 | Fluxo de trabalho | agent-loop, behavior-definition | T14 | review |
@@ -91,7 +91,10 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - **Loop 1, macOS, pronto:** a tabela de decisão, as regras de atenção, o Seatbelt com
   testes que tentam escapar, e a pergunta que diz o que está sendo liberado. O trabalho
   no projeto, com a verificação obrigatória, roda sem perguntar.
-- **Loop 2:** o Linux, os modos `plan`, `assist` e `auto`, e a liberação para outros projetos.
+- **Loop 2, pronto:** o bubblewrap no Linux, com os mesmos testes de fuga do macOS; os
+  modos `plan`, `assist` e `auto`, com `/mode` e `shift+tab`; e a liberação para outros
+  projetos. Sem Landlock: o bubblewrap sozinho passou nos testes.
+- **Falta provar:** uma tarefa real em outro projeto, e um Ubuntu com AppArmor.
 - **Fora do recorte:** trava de administrador e concessões que duram mais que uma chamada.
 
 ### T13 — Instruções

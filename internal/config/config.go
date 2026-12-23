@@ -32,6 +32,10 @@ const (
 	MemoryEnabled    = "memory.enabled"
 	MemoryMaxEntries = "memory.max_entries" // how many notes the prompt shows
 
+	SandboxMode    = "sandbox.mode"            // what is possible in a new conversation
+	ApprovalPolicy = "sandbox.approval_policy" // when a person is asked
+	SandboxBackend = "sandbox.backend"         // what holds the commands
+
 	// ModelAnthropicWorkspace is for a key that belongs to no workspace.
 	ModelAnthropicWorkspace = "model.anthropic_workspace"
 )
@@ -48,6 +52,9 @@ var variables = map[string]string{
 	BehaviorInstructions:    "DCODE_BEHAVIOR_INSTRUCTIONS_ENABLED",
 	DoneEnabled:             "DCODE_DONE_ENABLED",
 	VerifyCommand:           "DCODE_VERIFY_COMMAND",
+	SandboxMode:             "DCODE_SANDBOX_MODE",
+	ApprovalPolicy:          "DCODE_APPROVAL_POLICY",
+	SandboxBackend:          "DCODE_SANDBOX_BACKEND",
 	MemoryEnabled:           "DCODE_MEMORY_ENABLED",
 	MemoryMaxEntries:        "DCODE_MEMORY_MAX_ENTRIES",
 }

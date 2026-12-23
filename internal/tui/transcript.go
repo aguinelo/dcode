@@ -85,6 +85,12 @@ func (t *transcript) fold(e protocol.Event) error {
 	switch e.Type {
 	case protocol.EventSessionCreated:
 		return json.Unmarshal(e.Payload, &t.session)
+	case protocol.EventSessionModeChanged:
+		var p protocol.ModeChanged
+		if err := json.Unmarshal(e.Payload, &p); err != nil {
+			return err
+		}
+		t.session.Mode, t.session.SandboxMode = p.Mode, p.SandboxMode
 	case protocol.EventTurnStarted:
 		var p protocol.TurnStarted
 		if err := json.Unmarshal(e.Payload, &p); err != nil {

@@ -80,6 +80,9 @@ func (m *model) command(text string) (tea.Cmd, bool) {
 	case m.talk.session.ID == "":
 		m.problem = m.words.NoTalkYet
 		return nil, true
+	case name == "/mode":
+		m.input.Reset()
+		return m.changeMode(rest), true
 	case name == "/verdict":
 		m.input.Reset()
 		m.judging.open = true
@@ -121,7 +124,7 @@ func split(text string) (name, rest string) {
 }
 
 // commands are in English in every language of the interface.
-var commands = []string{"/lang", "/note", "/verdict"}
+var commands = []string{"/lang", "/mode", "/note", "/verdict"}
 
 func isCommand(text string) bool {
 	name, _ := split(text)

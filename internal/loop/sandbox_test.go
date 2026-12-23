@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -16,8 +17,8 @@ import (
 // inSandbox skips where the system cannot hold a command.
 func inSandbox(t *testing.T, cfg Config) Config {
 	t.Helper()
-	cfg.Sandbox = &sandbox.Config{}
-	if _, err := sandbox.New(*cfg.Sandbox, policy.ModeWorkspaceWrite); errors.Is(err, sandbox.ErrUnavailable) {
+	cfg.Mode = policy.ModeWorkspaceWrite
+	if _, err := sandbox.New(cfg.Sandbox, cfg.Mode); errors.Is(err, sandbox.ErrUnavailable) && os.Getenv("DCODE_TEST_SANDBOX") == "" {
 		t.Skip(err)
 	}
 	return cfg
@@ -36,7 +37,7 @@ func TestSandbox_WorkInTheProjectAsksNothing(t *testing.T) {
 }
 
 func TestSandbox_WhatAsks(t *testing.T) {
-	outside := t.TempDir()
+	outside := elsewhere(t)
 	made := filepath.Join(outside, "made")
 	for name, c := range map[string]struct {
 		call          provider.StreamEvent
@@ -83,7 +84,7 @@ func TestSandbox_WhatAsks(t *testing.T) {
 
 // One yes is for one file and one call.
 func TestSandbox_AYesOpensNothingElse(t *testing.T) {
-	outside := t.TempDir()
+	outside := elsewhere(t)
 	first, second := filepath.Join(outside, "a"), filepath.Join(outside, "b")
 	b := newBenchWith(t, &script{answers: [][]provider.StreamEvent{
 		answer(calls("1", "write", in{"path": first, "content": "x"}), done("1")),
@@ -100,8 +101,23 @@ func TestSandbox_AYesOpensNothingElse(t *testing.T) {
 }
 
 func TestSandbox_NoneNoSession(t *testing.T) {
-	_, err := New(Config{Model: model, Provider: &script{}, Sandbox: &sandbox.Config{Backend: "broken"}})
+	_, err := New(Config{Model: model, Provider: &script{}, Mode: policy.ModeWorkspaceWrite, Sandbox: sandbox.Config{Backend: "broken"}})
 	if !errors.Is(err, sandbox.ErrUnavailable) {
 		t.Errorf("started without what was to hold it: %v", err)
 	}
+}
+
+// elsewhere is a directory outside the workspace that a command can see. On
+// Linux, /tmp is another one for each command.
+func elsewhere(t *testing.T) string {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		return t.TempDir()
+	}
+	dir, err := os.MkdirTemp("/var/tmp", "dcode-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	return dir
 }

@@ -32,6 +32,8 @@ stats says what the latest conversation of this directory used, cost and how it
 went; or one conversation, by its id; or those of the last days.
 
 The key of the model goes in DCODE_API_KEY. DCODE_MODEL chooses the model.
+
+Commands run in a sandbox: sandbox-exec on macOS, bubblewrap on Linux.
 `
 
 func main() {
@@ -101,7 +103,7 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	log := slog.New(slog.NewTextHandler(stderr, nil))
-	model, runner, err := answerer(os.Getenv, *socket, *useScript, log)
+	answers, err := answerer(os.Getenv, *socket, *useScript, log)
 	if err != nil {
 		fmt.Fprintf(stderr, "dcode serve: %v\n", err)
 		return 1
@@ -115,11 +117,12 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	err = server.Run(ctx, server.Config{
 		Socket:   *socket,
 		StateDir: state,
-		Model:    model,
-		Runner:   runner,
+		Model:    answers.model,
+		Runner:   answers.runner,
+		Mode:     answers.mode,
 		Log:      log,
 		Ready: func() {
-			who := model
+			who := answers.model
 			if *useScript {
 				who = "scripted answers, not a model"
 			}

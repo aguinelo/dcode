@@ -7,7 +7,7 @@ var (
 	readOut  = Request{Paths: []Access{{Path: "/etc/hosts"}}}
 	writeIn  = Request{Paths: []Access{{Path: "/w/a", Rel: "a", Write: true}}}
 	writeOut = Request{Paths: []Access{{Path: "/etc/hosts", Write: true}}}
-	network  = Request{Command: "curl x", Network: true}
+	network  = Request{Network: true}
 )
 
 func decide(r Request) Verdict {
@@ -29,6 +29,7 @@ func TestEvaluate_EveryCell(t *testing.T) {
 		{"read outside", readOut, [3][3]Decision{{ask, ask, deny}, {ask, ask, deny}, {allow, allow, allow}}},
 		{"write inside", writeIn, [3][3]Decision{{deny, deny, deny}, {ask, allow, allow}, {ask, allow, allow}}},
 		{"write outside", writeOut, [3][3]Decision{{deny, deny, deny}, {ask, ask, deny}, {allow, allow, allow}}},
+		{"command", Request{Tool: "bash", Command: "make"}, [3][3]Decision{{ask, allow, allow}, {ask, allow, allow}, {ask, allow, allow}}},
 		{"network", network, [3][3]Decision{{deny, deny, deny}, {ask, ask, deny}, {allow, allow, allow}}},
 	} {
 		for i, mode := range modes {

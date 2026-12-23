@@ -351,7 +351,7 @@ func TestCommand_ThatDoesNotExist(t *testing.T) {
 		s.typed(line)
 		s.key(tea.KeyEnter)
 		name, _ := split(line)
-		s.shows("não há o comando " + name + "; há /lang, /note, /verdict")
+		s.shows("não há o comando " + name + "; há /lang, /mode, /note, /verdict")
 		s.shows("│ ❯ " + line) // so that it can be corrected
 		s.settle()
 		if sent := s.daemon.sent(); len(sent) != 0 {

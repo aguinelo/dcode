@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -28,7 +29,7 @@ const drain = time.Second
 type bashTool struct {
 	workspace string
 	lim       Limits
-	cage      *sandbox.Config
+	hold      Hold
 }
 
 // BashInput is the input of bash.
@@ -51,19 +52,15 @@ const (
 func (bashTool) Name() string { return "bash" }
 
 func (t bashTool) Description() string {
-	who := "A person approves each command before it runs."
-	if t.cage != nil {
-		who = "It runs in a sandbox: it can read most files, write only in the workspace, in temporary directories and in the caches of toolchains, and reach only servers on this machine. For the network set access to network, and to write anywhere else set it to full; a person is then asked, so do it only when the command needs it."
+	reach := "reach only servers on this machine."
+	if runtime.GOOS == "linux" {
+		reach = "reach only servers that it starts itself. The directory /tmp is new for each command; /var/tmp stays for the next ones."
 	}
-	return fmt.Sprintf("Run a bash command in the workspace and return its output, standard error included. %s Every call starts a new shell, with no input and nothing kept from the one before, and what it leaves in the background is ended. It stops after %d seconds unless timeout_seconds says otherwise.", who, int(t.lim.CommandTimeout.Seconds()))
+	return fmt.Sprintf("Run a bash command in the workspace and return its output, standard error included. Unless the session says otherwise, it runs in a sandbox: it can read most files, write only in the workspace, in temporary directories and in the caches of toolchains, and %s For the network set access to network, and to write anywhere else set it to full; a person is then asked, so do it only when the command needs it. Every call starts a new shell, with no input and nothing kept from the one before, and what it leaves in the background is ended. It stops after %d seconds unless timeout_seconds says otherwise.", reach, int(t.lim.CommandTimeout.Seconds()))
 }
 
 func (t bashTool) Schema() json.RawMessage {
-	access := ""
-	if t.cage != nil {
-		access = `,"access":{"type":"string","enum":["workspace","network","full"],"description":"What it needs besides the workspace; leave it out if nothing"}`
-	}
-	return json.RawMessage(fmt.Sprintf(`{"type":"object","properties":{"command":{"type":"string","description":"The command, as bash reads it"},"timeout_seconds":{"type":"integer","description":"When to stop it, up to %d"}%s},"required":["command"],"additionalProperties":false}`, int(t.lim.MaxTimeout.Seconds()), access))
+	return json.RawMessage(fmt.Sprintf(`{"type":"object","properties":{"command":{"type":"string","description":"The command, as bash reads it"},"timeout_seconds":{"type":"integer","description":"When to stop it, up to %d"},"access":{"type":"string","enum":["workspace","network","full"],"description":"What it needs besides the workspace; leave it out if nothing"}},"required":["command"],"additionalProperties":false}`, int(t.lim.MaxTimeout.Seconds())))
 }
 
 func (t bashTool) input(raw json.RawMessage) (BashInput, error) {
@@ -113,13 +110,13 @@ func (t bashTool) Execute(ctx context.Context, input json.RawMessage, _ *State) 
 		limit = time.Duration(in.Timeout) * time.Second
 	}
 	out := &head{max: t.lim.MaxToolOutput}
-	end := runBash(ctx, bashCall{t.workspace, in.Command, in.Access, t.cage}, limit, out)
+	end := runBash(ctx, bashCall{t.workspace, in.Command, in.Access, t.hold.mode(), t.hold.Sandbox}, limit, out)
 	res := out.result()
 	res.IsError, res.Code, res.Exit = end.stopped, end.code, end.exit
 	if end.code == CodeTimeout {
 		end.note = strings.TrimSuffix(end.note, "]") + "; set timeout_seconds higher if it needs longer]"
 	}
-	res.Output = withNote(res.Output, end.note)
+	res.Output = withNote(withNote(res.Output, end.note), end.aside)
 	return res, nil
 }
 
@@ -127,15 +124,25 @@ func (t bashTool) Execute(ctx context.Context, input json.RawMessage, _ *State) 
 type bashCall struct {
 	workspace, command string
 	access             Access
-	cage               *sandbox.Config // nil if nothing does
+	mode               policy.SandboxMode
+	cage               sandbox.Config
 }
 
-// prepare returns the command to run, and what cleans up after it.
-func (c bashCall) prepare(ctx context.Context) (*exec.Cmd, func(), error) {
-	if c.cage == nil || c.access == AccessFull {
+// renamed is what a command says when it left something for git to run.
+const renamed = "[git would run what these say, so .held was added to their names: %s. If the work needs them, run the command again with access set to full; the person is asked then]"
+
+const planNote = "\n[this session only reads: a command writes nowhere and has no network, until the person changes the mode]"
+
+// prepare returns the command to run, and what to do once it has ended, which
+// returns what there is to say of it.
+func (c bashCall) prepare(ctx context.Context) (*exec.Cmd, func() string, error) {
+	if c.access == AccessFull {
+		c.mode = policy.ModeFullAccess
+	}
+	if c.mode == policy.ModeFullAccess {
 		cmd := exec.CommandContext(ctx, "bash", "-c", c.command)
 		cmd.Dir, cmd.Env = c.workspace, environment()
-		return cmd, func() {}, nil
+		return cmd, func() string { return "" }, nil
 	}
 	// Under /tmp because the path of a socket has to be short.
 	temp, err := os.MkdirTemp("/tmp", "dcode-run-")
@@ -143,23 +150,34 @@ func (c bashCall) prepare(ctx context.Context) (*exec.Cmd, func(), error) {
 		return nil, nil, withoutPath(err)
 	}
 	clean := func() { _ = os.RemoveAll(temp) } // what is left is in /tmp, for the system to clean
-	cfg := *c.cage
+	cfg := c.cage
 	cfg.Temp, cfg.Network = temp, c.access == AccessNetwork
-	box, err := sandbox.New(cfg, policy.ModeWorkspaceWrite)
+	box, err := sandbox.New(cfg, c.mode)
 	var cmd *exec.Cmd
 	if err == nil {
-		cmd, err = box.Wrap(ctx, c.workspace, c.command, policy.ModeWorkspaceWrite)
+		cmd, err = box.Wrap(ctx, c.workspace, c.command, c.mode)
 	}
 	if err != nil {
 		clean()
 		return nil, nil, err
 	}
 	cmd.Env = append(environment(), "TMPDIR="+temp)
-	return cmd, clean, nil
+	return cmd, func() string {
+		defer clean()
+		aside, err := box.Settle()
+		switch {
+		case err != nil:
+			return "[dcode could not look for what git would run: " + err.Error() + "]"
+		case len(aside) > 0:
+			return fmt.Sprintf(renamed, strings.Join(aside, ", "))
+		}
+		return ""
+	}, nil
 }
 
 // held is what a command says when the sandbox stopped it.
-var held = []string{"peration not permitted", "ould not resolve host", "no such host", "ENOTFOUND", "EPERM", "ame or service not known", "nodename nor servname"}
+var held = []string{"peration not permitted", "ould not resolve host", "no such host", "ENOTFOUND", "EPERM", "ame or service not known", "nodename nor servname",
+	"ead-only file system", "etwork is unreachable", "emporary failure in name resolution", "evice or resource busy"}
 
 const heldNote = "\n[if the sandbox is what stopped this, run it again with access set to network, for the network, or to full, to write outside the workspace or in what git runs; the person is asked then]"
 
@@ -176,20 +194,24 @@ func mentions(text []byte, words []string) bool {
 // runBash runs a command, sends what it prints to out and waits for its end.
 func runBash(ctx context.Context, call bashCall, limit time.Duration, out output) ending {
 	end := call.run(ctx, limit, out)
-	if call.cage != nil && call.access != AccessFull && !end.stopped && end.note != "" && out.has(held...) {
-		end.note += heldNote
+	if call.mode != policy.ModeFullAccess && call.access != AccessFull && !end.stopped && end.note != "" && out.has(held...) {
+		if call.mode == policy.ModeReadOnly {
+			end.note += planNote
+		} else {
+			end.note += heldNote
+		}
 	}
 	return end
 }
 
-func (c bashCall) run(ctx context.Context, limit time.Duration, out output) ending {
+func (c bashCall) run(ctx context.Context, limit time.Duration, out output) (end ending) {
 	timed, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	cmd, clean, err := c.prepare(timed)
+	cmd, finish, err := c.prepare(timed)
 	if err != nil {
 		return ending{stopped: true, note: "the command did not run: " + err.Error()}
 	}
-	defer clean()
+	defer func() { end.aside = finish() }()
 	cmd.Stdout, cmd.Stderr = out, out
 	// A session of its own, so that ending it reaches what the command
 	// started, and so that it has no way to the person's terminal.

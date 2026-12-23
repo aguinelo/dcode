@@ -44,6 +44,7 @@ func newHandler(store *session.Store, ping time.Duration) http.Handler {
 	mux.HandleFunc("POST /v1/sessions/{id}/approvals/{approval_id}", h.resolveApproval)
 	mux.HandleFunc("POST /v1/sessions/{id}/notes", h.note)
 	mux.HandleFunc("POST /v1/sessions/{id}/verdict", h.verdict)
+	mux.HandleFunc("POST /v1/sessions/{id}/mode", h.mode)
 	mux.HandleFunc("GET /v1/conversations", h.listConversations)
 	return mux
 }
@@ -152,6 +153,15 @@ func (h *handler) verdict(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.record(w, r, func(s *session.Session) error { return s.Judge(req.Verdict) })
+}
+
+func (h *handler) mode(w http.ResponseWriter, r *http.Request) {
+	var req protocol.ModeRequest
+	if err := readBody(w, r, &req); err != nil {
+		writeError(w, err)
+		return
+	}
+	h.record(w, r, func(s *session.Session) error { return s.SetMode(req.Mode) })
 }
 
 // record writes to the session of the request and answers with no content.
@@ -263,7 +273,7 @@ func writeError(w http.ResponseWriter, err error) {
 	status, code := http.StatusInternalServerError, protocol.CodeInternal
 	var input inputError
 	switch {
-	case errors.As(err, &input):
+	case errors.As(err, &input), errors.Is(err, session.ErrMode):
 		status, code = http.StatusBadRequest, protocol.CodeInvalidInput
 	case errors.Is(err, session.ErrWorkspaceInvalid):
 		status, code = http.StatusBadRequest, protocol.CodeWorkspaceInvalid

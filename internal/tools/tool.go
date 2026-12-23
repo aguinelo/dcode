@@ -108,13 +108,26 @@ func DefaultLimits() Limits {
 	}
 }
 
+// Hold is what holds the commands.
+type Hold struct {
+	Sandbox sandbox.Config
+	Mode    func() policy.SandboxMode // now; without it, a command only reads
+}
+
+func (h Hold) mode() policy.SandboxMode {
+	if h.Mode == nil {
+		return policy.ModeReadOnly
+	}
+	return h.Mode()
+}
+
 // New returns the tools of a session on workspace, always in the same order:
 // their definitions open the context, and a cache only matches equal bytes.
 //
-// Cage is what holds the commands. Without one, nothing does.
-func New(workspace string, lim Limits, cage *sandbox.Config) []Tool {
+// The mode is asked for each command, and not when the tools are made.
+func New(workspace string, lim Limits, hold Hold) []Tool {
 	return []Tool{
-		readTool{workspace, lim}, writeTool{workspace, lim}, editTool{workspace, lim}, bashTool{workspace, lim, cage},
+		readTool{workspace, lim}, writeTool{workspace, lim}, editTool{workspace, lim}, bashTool{workspace, lim, hold},
 	}
 }
 

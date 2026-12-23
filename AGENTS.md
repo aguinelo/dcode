@@ -46,5 +46,5 @@ These are the instructions for **any** agent working in this repository.
 
 ## Scope guard
 
-v0 runs **only on this repository** until the sandbox task is done. Do not
-point it at other projects before that.
+The sandbox task (T12) is done, so dcode may run on other projects. It holds
+what commands do, and not what a person allows: `auto` has no sandbox at all.

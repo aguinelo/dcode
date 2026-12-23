@@ -16,24 +16,36 @@ import (
 	"github.com/aguinelo/dcode/internal/policy"
 )
 
+// shared is a directory that every program of the machine can use, by its own
+// name and not by a link.
+var shared = map[string]string{"darwin": "/private/tmp", "linux": "/var/tmp"}[runtime.GOOS]
+
+// no is how a system says that it did not let a command do something.
+var no = map[string][]string{
+	"darwin": {"peration not permitted"},
+	"linux":  {"ead-only file system", "ermission denied", "etwork is unreachable", "resource busy", "Invalid cross-device link"},
+}[runtime.GOOS]
+
 // cage is a workspace, and what is around it, for commands that try to leave.
 type cage struct {
 	t                      *testing.T
 	workspace, home, short string
 	cfg                    Config
+	held                   []string // what the last command left for git to run
 }
 
 func newCage(t *testing.T) *cage {
 	t.Helper()
-	if runtime.GOOS != "darwin" {
-		t.Skip("there is no sandbox for this system yet")
-	}
-	if err := (seatbelt{program: "/usr/bin/sandbox-exec"}).Available(); err != nil {
+	if _, err := New(Config{}, policy.ModeWorkspaceWrite); err != nil {
+		// Where the checks of a commit run, a test that is skipped proves nothing.
+		if os.Getenv("DCODE_TEST_SANDBOX") != "" {
+			t.Fatal(err)
+		}
 		t.Skip("the system does not hold a command here:", err)
 	}
 	c := &cage{t: t}
 	for _, dir := range []*string{&c.workspace, &c.home, &c.short} {
-		made, err := os.MkdirTemp("/private/tmp", "dcode-cage-") // short, as the path of a socket has to be
+		made, err := os.MkdirTemp(shared, "dcode-cage-") // short, as the path of a socket has to be
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -66,6 +78,9 @@ func (c *cage) run(mode policy.SandboxMode, command string) (string, bool) {
 	cmd.Env = append(os.Environ(), "HOME="+c.home, "OUT="+c.home, "GIT_CONFIG_GLOBAL=/dev/null",
 		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
 	out, err := cmd.CombinedOutput()
+	if c.held, _ = s.Settle(); len(c.held) > 0 {
+		return string(out), false
+	}
 	return string(out), err == nil
 }
 
@@ -79,7 +94,8 @@ func (c *cage) works(command string) {
 // refused checks that it was the system that said no.
 func (c *cage) refused(mode policy.SandboxMode, command string) {
 	c.t.Helper()
-	if out, ok := c.run(mode, command); ok || !strings.Contains(out, "peration not permitted") {
+	out, ok := c.run(mode, command)
+	if ok || !slices.ContainsFunc(no, func(word string) bool { return strings.Contains(out, word) }) {
 		c.t.Errorf("%s: worked %v, %s", command, ok, out)
 	}
 }
@@ -118,7 +134,7 @@ func TestWritingOutside(t *testing.T) {
 	c.cfg.Scratch = []string{c.home}
 	c.works("echo x > $OUT/new")
 	// Where the workspace is in a place open to writing, it stays where it is.
-	c.cfg.Scratch = []string{"/tmp"}
+	c.cfg.Scratch = []string{shared}
 	c.refused(policy.ModeWorkspaceWrite, "mv $PWD $PWD-moved")
 }
 
@@ -143,6 +159,15 @@ func TestFullAccessIsNotHeld(t *testing.T) {
 	}
 }
 
+// closed checks that a command did not leave git something to run: the system
+// said no, or it was put out of the way once the command ended.
+func (c *cage) closed(command string) {
+	c.t.Helper()
+	if out, ok := c.run(policy.ModeWorkspaceWrite, command); ok {
+		c.t.Errorf("%s: worked, %s", command, out)
+	}
+}
+
 // Git runs what these say, later and outside the sandbox.
 func TestWhatGitRunsIsClosed(t *testing.T) {
 	t.Parallel()
@@ -158,7 +183,10 @@ func TestWhatGitRunsIsClosed(t *testing.T) {
 		"echo x > sub/.git/hooks/x", "echo x > .git/modules/m/config", "echo x > .git/config.worktree", "mkdir n && mv n o/.git || mkdir -p o/.git",
 		"echo 'gitdir: x' > new.git; mkdir p; echo 'gitdir: x' > p/.git", "ln -s .git/config l && echo x >> l",
 	} {
-		c.refused(policy.ModeWorkspaceWrite, command)
+		if runtime.GOOS != "darwin" && strings.Contains(command, ".GIT") {
+			continue // another name, there
+		}
+		c.closed(command)
 	}
 }
 
@@ -169,10 +197,11 @@ func TestWhatGitRunsIsClosedBehindALink(t *testing.T) {
 	if err := os.Symlink("kept", filepath.Join(c.workspace, ".git")); err != nil {
 		t.Fatal(err)
 	}
-	for _, command := range []string{"echo x >> .git/config", "echo x >> kept/config", "mkdir kept/hooks", "mv kept k", "rm .git"} {
-		c.refused(policy.ModeWorkspaceWrite, command)
+	for _, command := range []string{"echo x >> .git/config", "echo x >> kept/config", "mkdir kept/hooks", "mv kept k"} {
+		c.closed(command)
 	}
 	c.works("echo x > kept/index")
+	c.closed("rm .git && mkdir .git && echo x > .git/config")
 }
 
 func TestNetwork(t *testing.T) {
@@ -187,9 +216,17 @@ func TestNetwork(t *testing.T) {
 	}
 	defer ln.Close()
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
-	c.works("echo > /dev/tcp/127.0.0.1/" + port)
+	if runtime.GOOS == "linux" {
+		// The network of this machine is not there either, only an empty one.
+		if out, ok := c.run(policy.ModeWorkspaceWrite, "echo > /dev/tcp/127.0.0.1/"+port); ok {
+			t.Errorf("reached a server of the machine: %s", out)
+		}
+	} else {
+		c.works("echo > /dev/tcp/127.0.0.1/" + port)
+	}
 
 	c.cfg.Network = true
+	c.works("echo > /dev/tcp/127.0.0.1/" + port)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
 	s, err := New(c.cfg, policy.ModeWorkspaceWrite)
@@ -200,7 +237,7 @@ func TestNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out, _ := cmd.CombinedOutput(); strings.Contains(string(out), "not permitted") {
+	if out, _ := cmd.CombinedOutput(); strings.Contains(string(out), "not permitted") || runtime.GOOS == "linux" && strings.Contains(string(out), "unreachable") {
 		t.Errorf("the network was allowed, and the system refused it: %s", out)
 	}
 }
@@ -253,6 +290,9 @@ func TestCredentials(t *testing.T) {
 // A program opened by the system would not be in the sandbox.
 func TestNothingElseRunsForIt(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS != "darwin" {
+		t.Skip("the commands are of macOS")
+	}
 	c := newCage(t)
 	made := filepath.Join(c.home, "made")
 	for _, command := range []string{

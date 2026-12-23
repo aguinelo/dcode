@@ -10,7 +10,7 @@ import (
 
 func TestTheFourToolsInAFixedOrder(t *testing.T) {
 	var names []string
-	for _, tool := range New(t.TempDir(), DefaultLimits(), nil) {
+	for _, tool := range New(t.TempDir(), DefaultLimits(), free) {
 		names = append(names, tool.Name())
 		var schema struct {
 			Type                 string

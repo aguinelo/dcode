@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/aguinelo/dcode/internal/contextengine"
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
 	"github.com/aguinelo/dcode/internal/session"
@@ -96,7 +97,21 @@ type bench struct {
 
 func newBench(t *testing.T, s *script) *bench { t.Helper(); return newBenchWith(t, s, Config{}) }
 
+// newBenchWith is a session in the mode that has the sandbox of cfg. With none,
+// it is assist where nothing can hold a command, so only what a person allows
+// to leave the sandbox runs.
 func newBenchWith(t *testing.T, s *script, cfg Config) *bench {
+	t.Helper()
+	mode, _ := policy.Named("assist")
+	if cfg.Mode == "" {
+		cfg.Mode = policy.ModeFullAccess
+	} else {
+		mode.Sandbox = cfg.Mode
+	}
+	return newBenchIn(t, s, cfg, mode)
+}
+
+func newBenchIn(t *testing.T, s *script, cfg Config, mode policy.Pair) *bench {
 	t.Helper()
 	cfg.Model, cfg.Provider, cfg.Log = model, s, slog.New(slog.DiscardHandler)
 	engine, err := New(cfg)
@@ -104,7 +119,7 @@ func newBenchWith(t *testing.T, s *script, cfg Config) *bench {
 		t.Fatal(err)
 	}
 	engine.pause = func(context.Context, time.Duration) {}
-	store, err := session.OpenStore(session.Config{Dir: t.TempDir(), Model: model, Runner: engine, Log: slog.New(slog.DiscardHandler)})
+	store, err := session.OpenStore(session.Config{Dir: t.TempDir(), Model: model, Mode: mode, Runner: engine, Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -313,6 +328,9 @@ func TestLoop_FailuresGoBackToTheModel(t *testing.T) {
 	}
 }
 
+// askAll asks before each command and holds none.
+var askAll = policy.Pair{Sandbox: policy.ModeFullAccess, Approval: policy.PolicyUntrusted}
+
 func bashScript() *script {
 	return &script{answers: [][]provider.StreamEvent{
 		answer(calls("c1", "bash", in{"command": "echo hi > made.txt"}), done("one")),
@@ -322,7 +340,7 @@ func bashScript() *script {
 
 func TestLoop_ACommandWaitsForAYes(t *testing.T) {
 	for _, decision := range []protocol.ApprovalDecision{protocol.DecisionAllow, protocol.DecisionDeny} {
-		b := newBench(t, bashScript())
+		b := newBenchIn(t, bashScript(), Config{Mode: policy.ModeFullAccess}, askAll)
 		b.submit("go")
 		asked := b.until(protocol.EventApprovalRequired)
 		q := payload[protocol.ApprovalRequest](t, asked[len(asked)-1])
@@ -351,7 +369,7 @@ func TestLoop_ACommandWaitsForAYes(t *testing.T) {
 func TestLoop_InterruptedWhileAsking(t *testing.T) {
 	s := bashScript()
 	s.answers[0] = slices.Insert(s.answers[0], 1, calls("c2", "write", in{"path": "b.txt", "content": "x"}))
-	b := newBench(t, s)
+	b := newBenchIn(t, s, Config{Mode: policy.ModeFullAccess}, askAll)
 	b.submit("go")
 	b.until(protocol.EventApprovalRequired)
 	b.session.Interrupt()
@@ -452,7 +470,7 @@ func TestLoop_ProviderEndings(t *testing.T) {
 
 func TestLoop_RefusesAConversationOfAnotherKind(t *testing.T) {
 	b := newBench(t, &script{})
-	engine, err := New(Config{Model: model, Provider: b.script})
+	engine, err := New(Config{Model: model, Provider: b.script, Mode: policy.ModeFullAccess})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -59,15 +59,17 @@ type Config struct {
 	Check     bool
 	Criterion Criterion
 
-	// Sandbox holds every command. Nil is for a system that dcode has none
-	// for: there, a person is asked before each command.
-	Sandbox *sandbox.Config
+	// Sandbox holds every command, as the mode of the session says. Mode is the
+	// one that new sessions start with.
+	Sandbox sandbox.Config
+	Mode    policy.SandboxMode
 }
 
 // Engine runs the turns of every session.
 type Engine struct {
 	cfg    Config
 	family string
+	rules  policy.Rules
 	pause  func(context.Context, time.Duration)
 
 	mu     sync.Mutex
@@ -92,12 +94,11 @@ func New(cfg Config) (*Engine, error) {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	if cfg.Sandbox != nil { // better no session than one that only seems to be held
-		if _, err := sandbox.New(*cfg.Sandbox, policy.ModeWorkspaceWrite); err != nil {
-			return nil, err
-		}
+	// Better no session than one that only seems to be held.
+	if _, err := sandbox.New(cfg.Sandbox, cfg.Mode); err != nil {
+		return nil, err
 	}
-	return &Engine{cfg: cfg, family: family.Name(), pause: pause, states: map[string]*tools.State{}}, nil
+	return &Engine{cfg: cfg, rules: policy.DefaultRules(), family: family.Name(), pause: pause, states: map[string]*tools.State{}}, nil
 }
 
 // Run answers one turn.
@@ -109,8 +110,9 @@ func (e *Engine) Run(ctx context.Context, turn session.Turn, emit session.Emit) 
 	}
 	r := &run{
 		engine: e, turn: turn, emit: emit,
-		tools: tools.New(turn.Session.Workspace, tools.DefaultLimits(), e.cfg.Sandbox), state: e.stateOf(turn.Session.ID),
+		state: e.stateOf(turn.Session.ID),
 	}
+	r.tools = tools.New(turn.Session.Workspace, tools.DefaultLimits(), r.hold())
 	if e.cfg.MemoryEntries > 0 {
 		r.tools = append(r.tools, tools.NewRemember(turn.Session.Workspace, time.Now))
 	}
@@ -146,6 +148,18 @@ type run struct {
 	checks checking
 }
 
+// mode is what the session can do at this moment. Nobody saying so is a no.
+func (r *run) mode() policy.Pair {
+	if r.turn.Mode == nil {
+		return policy.Pair{Sandbox: policy.ModeReadOnly, Approval: policy.PolicyNever}
+	}
+	return r.turn.Mode()
+}
+
+func (r *run) hold() tools.Hold {
+	return tools.Hold{Sandbox: r.engine.cfg.Sandbox, Mode: func() policy.SandboxMode { return r.mode().Sandbox }}
+}
+
 // step makes one model call and does what it asks for. It reports whether the
 // model has results to read.
 //
@@ -176,10 +190,7 @@ func (r *run) context(ctx context.Context) (contextengine.Session, error) {
 	if err != nil || sess.Instructions != "" {
 		return sess, err
 	}
-	prompt := behavior.Prompt{Doctrine: behavior.Default(), Boundary: behavior.AskBeforeCommands}
-	if r.engine.cfg.Sandbox != nil {
-		prompt.Boundary = behavior.InSandbox
-	}
+	prompt := behavior.Prompt{Doctrine: behavior.Default(), Boundary: behavior.Boundary(string(r.mode().Sandbox))}
 	if find := r.engine.cfg.Instructions; find != nil {
 		if prompt.Instructions, err = find(r.turn.Session.Workspace); err != nil {
 			return sess, err
