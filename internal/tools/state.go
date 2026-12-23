@@ -15,6 +15,8 @@ type State struct {
 
 	commit string
 
+	allowed string // the one path outside the workspace that the next call may touch
+
 	unchecked bool // files changed, and the project was not checked since
 }
 
@@ -57,6 +59,20 @@ func (s *State) Unchecked() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.unchecked
+}
+
+// Reach allows the next calls to touch one file outside the workspace, or none
+// if path is empty.
+func (s *State) Reach(path string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.allowed = path
+}
+
+func (s *State) reach() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.allowed
 }
 
 func (s *State) message() int {

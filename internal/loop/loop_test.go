@@ -298,12 +298,12 @@ func TestLoop_FailuresGoBackToTheModel(t *testing.T) {
 			done("one")),
 		answer(text("Sorry."), done("two")),
 	}})
-	events := b.turn("go")
+	events := b.answering("go", false)
 	got := results(t, events)
 	if len(got) != 4 || reason(t, events) != protocol.ReasonDone {
 		t.Fatalf("results %+v", got)
 	}
-	for i, says := range []string{"none.txt", "read, write, edit, bash", `"path"`, "outside the workspace"} {
+	for i, says := range []string{"none.txt", "read, write, edit, bash", `"path"`, "did not allow"} {
 		if got[i].OK || !strings.Contains(got[i].Output, says) || got[i].ToolCallID != fmt.Sprint("c", i+1) {
 			t.Errorf("result %d: %+v", i, got[i])
 		}

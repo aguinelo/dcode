@@ -10,8 +10,12 @@ import (
 var update = flag.Bool("update", false, "rewrite the golden files")
 
 func TestThePromptOfASession(t *testing.T) {
-	for _, family := range []string{"claude", "other"} {
-		got, err := Build(Prompt{Doctrine: Default(), Boundary: AskBeforeCommands}, FormulationFor(family))
+	for _, family := range []string{"claude", "other", "sandbox"} {
+		boundary := AskBeforeCommands
+		if family == "sandbox" {
+			boundary = InSandbox
+		}
+		got, err := Build(Prompt{Doctrine: Default(), Boundary: boundary}, FormulationFor(family))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -10,7 +10,7 @@ import (
 
 func TestTheFourToolsInAFixedOrder(t *testing.T) {
 	var names []string
-	for _, tool := range New(t.TempDir(), DefaultLimits()) {
+	for _, tool := range New(t.TempDir(), DefaultLimits(), nil) {
 		names = append(names, tool.Name())
 		var schema struct {
 			Type                 string
@@ -318,4 +318,39 @@ func TestAFieldInAnotherCaseIsNotTheField(t *testing.T) {
 		b.refuses("write", args{"path": "a", name: "b", "content": "x"}, CodeBadInput, name)
 	}
 	b.refuses("bash", args{"command": "ls", "timeout_\u017feconds": 1}, CodeBadInput, "unknown field")
+}
+
+// A file outside the workspace can have, from the root, the name of one in it.
+func TestOutsideIsAnotherFile(t *testing.T) {
+	outside, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(outside, "a.txt")
+	b := newBench(t, DefaultLimits())
+	b.file(strings.TrimPrefix(path, "/"), "same")
+	if err := os.WriteFile(path, []byte("same"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := b.run("read", args{"path": path}); !r.IsError {
+		t.Error("read outside with nobody allowing it")
+	}
+	b.state.Reach(path)
+	if r := b.run("read", args{"path": filepath.Join(outside, "b.txt")}); !r.IsError || !strings.Contains(r.Output, "outside") {
+		t.Errorf("a yes for one file opened another: %+v", r)
+	}
+	if r := b.run("read", args{"path": strings.TrimPrefix(path, "/")}); r.IsError {
+		t.Error(r.Output)
+	}
+	edit := args{"path": path, "old_string": "same", "new_string": "new"}
+	if r := b.run("edit", edit); !r.IsError || !strings.Contains(r.Output, path+" was not read") {
+		t.Errorf("reading one file counted for another: %+v", r)
+	}
+	b.run("read", args{"path": path})
+	if r := b.run("edit", edit); r.IsError || !strings.Contains(r.Output, " in "+path) {
+		t.Errorf("%+v", r)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "new" {
+		t.Errorf("left %q", got)
+	}
 }

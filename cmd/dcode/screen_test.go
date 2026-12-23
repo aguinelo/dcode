@@ -8,7 +8,7 @@ import (
 )
 
 func TestConnect(t *testing.T) {
-	dir, err := os.MkdirTemp("/tmp", "dcode-test-") // short enough for a socket path
+	dir, err := os.MkdirTemp("", "dcode-test-") // short enough for a socket path
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@
 
 <p align="center">English | <a href="README.pt-BR.md">Português</a></p>
 
-dcode is an open source (MIT) AI coding agent, written in Go, that runs in your terminal. It reads your codebase, edits files, runs commands, tests and Git, and works through multi-step tasks from a request in plain language. You approve every command before it runs, and every conversation records what it used in tokens and in dollars.
+dcode is an open source (MIT) AI coding agent, written in Go, that runs in your terminal. It reads your codebase, edits files, runs commands, tests and Git, and works through multi-step tasks from a request in plain language. On macOS, commands run in a sandbox: work inside the project goes on without interrupting you, and leaving it needs your yes. Every conversation records what it used in tokens and in dollars.
 
 <p align="center"><a href="#install"><b>Install</b></a> &nbsp;|&nbsp; <a href="#highlights"><b>Highlights</b></a> &nbsp;|&nbsp; <a href="#how-a-turn-works"><b>How it works</b></a> &nbsp;|&nbsp; <a href="#roadmap"><b>Roadmap</b></a></p>
 
@@ -20,7 +20,7 @@ dcode is an open source (MIT) AI coding agent, written in Go, that runs in your 
 ## Highlights
 
 - **Cost per task:** tokens and estimated cost in dollars for each conversation, next to the result you marked: solved, solved after a fix, or abandoned. `dcode stats --days 7` [adds up the week](#cost-and-usage).
-- **Commands need approval:** the whole command appears on the screen and runs only with your yes. No answer in two minutes counts as a no.
+- **You decide what leaves the project:** on macOS, work inside it runs in a sandbox without interrupting you. The network, files outside and secrets wait for your yes. No answer in two minutes counts as a no.
 - **Done means checked:** an agent that changed files does not finish before running the [command that checks your project](#the-required-check). The program holds this step. If the check fails, the agent goes back to work or says that it failed.
 - **Protected edits:** the agent only edits a file it has already read. If you changed the file meanwhile, the edit is refused until it reads your version.
 - **Fast and light:** opens in 29 ms and uses 13 MB of memory, [less than Claude Code, Codex and OpenCode](#comparison). It is a single executable, a 4 MB download, with no Node, Python or Docker.
@@ -67,7 +67,7 @@ explain how login works in this project
 ## Install
 
 > [!WARNING]
-> dcode has no sandbox yet. It edits files inside the directory you open without asking, and a command you allow can do anything your user can. Read each command before you allow it, and use dcode only in a repository you trust, with your work committed.
+> The sandbox works on macOS. On Linux there is none yet: dcode asks before each command, and one that you allow can do anything your user can. In both, dcode edits files inside the directory you open without asking, so have your work committed.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | sh
@@ -111,7 +111,7 @@ cd your-project
 dcode
 ```
 
-Write what you want and press <kbd>Enter</kbd>. When the model wants to run a command, dcode shows it whole: <kbd>a</kbd> allows and <kbd>d</kbd> denies.
+Write what you want and press <kbd>Enter</kbd>. When something needs your permission, dcode shows the whole command, or the file, and says what you would be allowing: <kbd>a</kbd> allows and <kbd>d</kbd> denies.
 
 To look around without a key or any cost, run `dcode --scripted`. It opens the same screen, answered by a fixed script.
 
@@ -163,11 +163,10 @@ flowchart TD
     model --> wants{Does it want a tool?}
     wants -- no --> done([Answer on the screen])
     wants -- yes --> policy{What does the policy say?}
-    policy -- "file inside the project" --> run[Run the tool]
-    policy -- "command" --> ask{You allow it?}
-    policy -- "file outside, or a write in .git" --> no[Refuse and say why]
+    policy -- "work inside the project" --> run[Run the tool, commands in the sandbox]
+    policy -- "network, files outside, .git, .env, or a command that destroys" --> ask{You allow it?}
     ask -- yes --> run
-    ask -- "no, or two minutes pass" --> no
+    ask -- "no, or two minutes pass" --> no[Refuse and say why]
     run --> result[Result goes to the log]
     no --> result
     result --> log
@@ -181,12 +180,17 @@ The log only grows, and the context of each call is built from it. The start of 
 
 What dcode does by itself, in code, whatever the model says:
 
-- File tools work only inside the directory you opened. Symbolic links that lead outside are refused.
-- File tools never write inside `.git`, because a hook written there would run later without anyone allowing it.
-- Each command needs your answer. There is no "always allow".
+- On macOS, the system itself holds each command, through Seatbelt. It writes only in the project, in temporary directories and in the caches of toolchains such as Go and npm. It has no network, except servers on your own machine.
+- In the sandbox, a command cannot write the hooks and settings of git, which would run later outside it. It also cannot read where credentials usually are, such as `~/.aws` and `~/.ssh`, nor the environment of other programs.
+- dcode asks before a command uses the network or leaves the sandbox, before it reads or changes a file outside the project, and before it touches `.env`, keys, lock files, `.git` and `.dcode`. It also asks about commands that destroy or publish, such as `rm -rf`, `git push --force` and `npm publish`.
+- A yes is for one call. There is no "always allow".
+- If the sandbox cannot be used on your Mac, dcode says why and does not open the conversation.
+- On Linux, until the sandbox is there, each command needs your answer.
 - `DCODE_API_KEY` is taken out of the environment of each command. The rest of your environment goes in.
 - The key comes only from the environment. dcode never writes it to disk and refuses to read it from the configuration file.
 - A configuration file inside a project is not read, so a repository cannot choose where your key is sent.
+
+The sandbox has limits. A command can read most of your files, the project's `.env` included, and what it prints goes to the model. It reaches servers on your own machine, such as a local database. Asking about destructive commands is attention, not a barrier: the same thing can be written in another way.
 
 What leaves your machine is what the model needs: your messages, the content of the files it reads and the output of the commands it runs, all sent to the API you configured. dcode has no telemetry and does not look for new versions.
 
@@ -266,7 +270,7 @@ An environment variable wins over the file.
 dcode reads `CLAUDE.md`, `AGENTS.md` and `DCODE.md` when a conversation starts, and gives them to the model with the name of each one. It looks first in the configuration directory, for what you want in every project, and then in the directory where you opened dcode. Where two files disagree, the later one wins: the project over yours, and `DCODE.md` over `AGENTS.md` over `CLAUDE.md`.
 
 - A conversation keeps the instructions it started with. A change in a file is for the next one.
-- No instruction removes the question before a command. That question is code and does not read these files.
+- No instruction changes the sandbox or removes a question. Both are code and do not read these files.
 - A file that is there and cannot be read stops the turn and says why. The limit is 64 KiB each, and a link in a project cannot lead out of it.
 - Files in subdirectories are not loaded, and an `@file` inside `CLAUDE.md` is not expanded.
 
@@ -299,7 +303,7 @@ When dcode changes files, it does not end the task before running the command th
 - With no command set, dcode says that nothing was checked.
 - A conversation that only read files runs nothing.
 
-The check needs your answer, like any command. The configuration file is the same for every project, so when each one has its own command, set it where you start dcode:
+On macOS the check runs in the sandbox, without asking. On Linux it needs your answer, like any command. The configuration file is the same for every project, so when each one has its own command, set it where you start dcode:
 
 ```bash
 DCODE_VERIFY_COMMAND="npm test" dcode
@@ -342,6 +346,7 @@ flowchart LR
 | `internal/contextengine` | Turns a log into what the model reads, always with the same result |
 | `internal/behavior` | The system prompt |
 | `internal/policy` | Decides whether a tool call runs, asks or is refused |
+| `internal/sandbox` | Runs each command so that the system holds it |
 | `internal/tools` | `read`, `write`, `edit`, `bash` and `remember` |
 | `internal/vcs` | What dcode asks git, always without changing anything |
 | `internal/memory` | The notes that pass from one conversation to the next |
@@ -364,7 +369,7 @@ Before you change something, read [`AGENTS.md`](AGENTS.md). It holds the rules o
 
 ## Roadmap
 
-dcode is early software. What comes next, from the [full plan](docs/pm/ROADMAP.pt-BR.md), is a sandbox around commands, on macOS and Linux.
+dcode is early software. What comes next, from the [full plan](docs/pm/ROADMAP.pt-BR.md), is the sandbox on Linux and a choice of how much dcode may do by itself.
 
 There is also no compaction, so a very long conversation ends when it fills the model's window. Windows is not supported, and Claude is the only model family.
 

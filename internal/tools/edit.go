@@ -48,16 +48,16 @@ func (t editTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 	refuse := func(code, reason, hint string) (Result, error) {
 		return Failed(&ToolError{Tool: "edit", Code: code, Reason: reason, Hint: hint}), nil
 	}
-	root, rel, err := open("edit", t.workspace, in.Path)
+	f, err := open("edit", t.workspace, in.Path, s)
 	if err != nil {
 		return Failed(err), nil
 	}
-	defer root.Close()
-	content, mode, err := load("edit", root, rel)
+	defer f.Close()
+	content, mode, err := load("edit", f)
 	if err != nil {
 		return Failed(err), nil
 	}
-	if no := s.CheckEditable(rel, content); no != nil {
+	if no := s.CheckEditable(f.name, content); no != nil {
 		return Failed(no), nil
 	}
 	if in.OldString == "" {
@@ -68,19 +68,19 @@ func (t editTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 	}
 	n := strings.Count(content, in.OldString)
 	if n == 0 {
-		return refuse(CodeNoMatch, "old_string is not in "+rel, "Copy it exactly as read shows it, with its spaces and without the line numbers")
+		return refuse(CodeNoMatch, "old_string is not in "+f.name, "Copy it exactly as read shows it, with its spaces and without the line numbers")
 	}
 	if n > 1 && !in.ReplaceAll {
-		return refuse(CodeAmbiguousMatch, fmt.Sprintf("old_string appears %d times in %s, and nothing was changed", n, rel),
+		return refuse(CodeAmbiguousMatch, fmt.Sprintf("old_string appears %d times in %s, and nothing was changed", n, f.name),
 			"Add the lines around it until it is unique, or set replace_all to change them all")
 	}
 
 	changed := strings.ReplaceAll(content, in.OldString, in.NewString)
-	if err := replace(root, rel, changed, mode); err != nil {
+	if err := replace(f, changed, mode); err != nil {
 		return Failed(err), nil
 	}
-	s.markEdited(rel, changed, s.message())
-	res := Result{Output: fmt.Sprintf("replaced %s in %s", count(n, "occurrence", "occurrences"), rel)}
+	s.markEdited(f.name, changed, s.message())
+	res := Result{Output: fmt.Sprintf("replaced %s in %s", count(n, "occurrence", "occurrences"), f.name)}
 	if n == 1 {
 		return res, nil // the model wrote both sides, so it knows the result
 	}

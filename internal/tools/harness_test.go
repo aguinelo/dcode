@@ -22,7 +22,7 @@ func newBench(t *testing.T, lim Limits) *bench {
 		t.Fatal(err)
 	}
 	b := &bench{t: t, dir: dir, state: NewState(), tools: map[string]Tool{}}
-	for _, tool := range New(dir, lim) {
+	for _, tool := range New(dir, lim, nil) {
 		b.tools[tool.Name()] = tool
 	}
 	return b

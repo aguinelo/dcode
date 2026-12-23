@@ -26,44 +26,55 @@ func declare(tool, workspace, path string, write bool) (policy.Request, error) {
 }
 
 // open finds path again and opens the workspace so that nothing outside it can
-// be reached, whatever happened to the links since the policy looked.
-func open(tool, workspace, path string) (root *os.Root, rel string, err error) {
+// be reached, whatever happened to the links since the policy looked. A file
+// outside is opened only if it is the one a person allowed.
+func open(tool, workspace, path string, s *State) (*place, error) {
 	req, err := declare(tool, workspace, path, false)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
-	rel = req.Paths[0].Rel
-	if rel == "" {
-		return nil, "", &ToolError{Tool: tool, Code: CodeDenied, Reason: "the path is outside the workspace"}
+	f, in := &place{rel: req.Paths[0].Rel, name: req.Paths[0].Rel}, workspace
+	if f.rel == "" {
+		if f.name = req.Paths[0].Path; s.reach() != f.name {
+			return nil, &ToolError{Tool: tool, Code: CodeDenied, Reason: "the path is outside the workspace"}
+		}
+		in, f.rel = "/", strings.TrimPrefix(f.name, "/")
 	}
-	root, err = os.OpenRoot(workspace)
-	return root, rel, err
+	f.Root, err = os.OpenRoot(in)
+	return f, err
+}
+
+// place is a file and the directory that nothing done to it leaves.
+type place struct {
+	*os.Root
+	rel  string // from the directory
+	name string // for the model and for the state: absolute if outside the workspace
 }
 
 // load reads a file whole.
-func load(tool string, root *os.Root, rel string) (string, fs.FileMode, error) {
-	info, err := root.Stat(rel)
+func load(tool string, f *place) (string, fs.FileMode, error) {
+	info, err := f.Stat(f.rel)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", 0, &ToolError{Tool: tool, Code: CodeNotFound, Reason: "there is no file " + rel, Hint: "Look for the right path with bash, for example with ls or git ls-files"}
+		return "", 0, &ToolError{Tool: tool, Code: CodeNotFound, Reason: "there is no file " + f.name, Hint: "Look for the right path with bash, for example with ls or git ls-files"}
 	}
 	if err != nil {
 		return "", 0, err
 	}
 	if info.IsDir() {
-		return "", 0, &ToolError{Tool: tool, Code: CodeBadInput, Reason: rel + " is a directory", Hint: "List it with bash and ls, then name a file"}
+		return "", 0, &ToolError{Tool: tool, Code: CodeBadInput, Reason: f.name + " is a directory", Hint: "List it with bash and ls, then name a file"}
 	}
 	if !info.Mode().IsRegular() {
-		return "", 0, &ToolError{Tool: tool, Code: CodeBadInput, Reason: rel + " is not a regular file"}
+		return "", 0, &ToolError{Tool: tool, Code: CodeBadInput, Reason: f.name + " is not a regular file"}
 	}
-	data, err := root.ReadFile(rel)
+	data, err := f.ReadFile(f.rel)
 	return string(data), info.Mode().Perm(), err
 }
 
 // replace puts content in place of a file in one step, so a failure in the
 // middle leaves the old one.
-func replace(root *os.Root, rel, content string, mode fs.FileMode) error {
-	temp := filepath.Join(filepath.Dir(rel), ".dcode-"+rand.Text())
-	f, err := root.OpenFile(temp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+func replace(to *place, content string, mode fs.FileMode) error {
+	temp := filepath.Join(filepath.Dir(to.rel), ".dcode-"+rand.Text())
+	f, err := to.OpenFile(temp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
@@ -72,10 +83,10 @@ func replace(root *os.Root, rel, content string, mode fs.FileMode) error {
 		err = f.Chmod(mode)
 	}
 	if err = errors.Join(err, f.Close()); err == nil {
-		err = root.Rename(temp, rel)
+		err = to.Rename(temp, to.rel)
 	}
 	if err != nil {
-		return errors.Join(err, root.Remove(temp))
+		return errors.Join(err, to.Remove(temp))
 	}
 	return nil
 }
@@ -118,27 +129,27 @@ func (t readTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 	if in.Offset < 0 || in.Limit < 0 {
 		return Failed(&ToolError{Tool: "read", Code: CodeBadInput, Reason: "offset and limit cannot be negative"}), nil
 	}
-	root, rel, err := open("read", t.workspace, in.Path)
+	f, err := open("read", t.workspace, in.Path, s)
 	if err != nil {
 		return Failed(err), nil
 	}
-	defer root.Close()
-	content, _, err := load("read", root, rel)
+	defer f.Close()
+	content, _, err := load("read", f)
 	if err != nil {
 		return Failed(err), nil
 	}
 	if content == "" {
-		s.MarkRead(rel, content, s.message())
+		s.MarkRead(f.name, content, s.message())
 		return Result{Output: "(empty file)"}, nil
 	}
 	if strings.ContainsRune(content, 0) || !utf8.ValidString(content) {
-		return Result{Output: fmt.Sprintf("%s is a binary file of %s; its content is not shown", rel, count(len(content), "byte", "bytes"))}, nil
+		return Result{Output: fmt.Sprintf("%s is a binary file of %s; its content is not shown", f.name, count(len(content), "byte", "bytes"))}, nil
 	}
 
 	lines := strings.Split(strings.TrimSuffix(content, "\n"), "\n")
 	first := max(in.Offset, 1) - 1
 	if first >= len(lines) {
-		return Failed(&ToolError{Tool: "read", Code: CodeBadInput, Reason: fmt.Sprintf("offset %d is past the end: %s has %s", in.Offset, rel, count(len(lines), "line", "lines"))}), nil
+		return Failed(&ToolError{Tool: "read", Code: CodeBadInput, Reason: fmt.Sprintf("offset %d is past the end: %s has %s", in.Offset, f.name, count(len(lines), "line", "lines"))}), nil
 	}
 	limit := t.lim.ReadMaxLines
 	if in.Limit > 0 {
@@ -150,7 +161,7 @@ func (t readTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 		line := fmt.Sprintf("%d\t%s\n", next+1, lines[next])
 		if out.Len()+len(line) > t.lim.MaxToolOutput {
 			if next == first {
-				s.MarkPart(rel, content, first, first, len(lines), s.message())
+				s.MarkPart(f.name, content, first, first, len(lines), s.message())
 				kept := whole(line, t.lim.MaxToolOutput)
 				left := len(lines) - first
 				return Result{
@@ -162,7 +173,7 @@ func (t readTool) Execute(_ context.Context, input json.RawMessage, s *State) (R
 		}
 		out.WriteString(line)
 	}
-	s.MarkPart(rel, content, first, next, len(lines), s.message())
+	s.MarkPart(f.name, content, first, next, len(lines), s.message())
 	left := len(lines) - next
 	if left > 0 {
 		fmt.Fprintf(&out, "[%s; read again with offset %d]", count(left, "more line", "more lines"), next+1)
@@ -215,32 +226,32 @@ func (t writeTool) Execute(_ context.Context, input json.RawMessage, s *State) (
 	if err := decode("write", input, &in, "path", "content"); err != nil {
 		return Failed(err), nil
 	}
-	root, rel, err := open("write", t.workspace, in.Path)
+	f, err := open("write", t.workspace, in.Path, s)
 	if err != nil {
 		return Failed(err), nil
 	}
-	defer root.Close()
+	defer f.Close()
 
 	did, mode := "wrote", fs.FileMode(0o644)
-	current, had, err := load("write", root, rel)
+	current, had, err := load("write", f)
 	var missing *ToolError
 	switch {
 	case errors.As(err, &missing) && missing.Code == CodeNotFound:
 		did = "created"
-		if err := root.MkdirAll(filepath.Dir(rel), 0o755); err != nil {
+		if err := f.MkdirAll(filepath.Dir(f.rel), 0o755); err != nil {
 			return Failed(err), nil
 		}
 	case err != nil:
 		return Failed(err), nil
 	default:
-		if no := s.CheckReplaceable(rel, current); no != nil {
+		if no := s.CheckReplaceable(f.name, current); no != nil {
 			return Failed(no), nil
 		}
 		mode = had
 	}
-	if err := replace(root, rel, in.Content, mode); err != nil {
+	if err := replace(f, in.Content, mode); err != nil {
 		return Failed(err), nil
 	}
-	s.MarkRead(rel, in.Content, s.message())
-	return Result{Output: fmt.Sprintf("%s %s", did, rel)}, nil
+	s.MarkRead(f.name, in.Content, s.message())
+	return Result{Output: fmt.Sprintf("%s %s", did, f.name)}, nil
 }

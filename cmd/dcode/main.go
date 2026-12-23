@@ -101,7 +101,7 @@ func serve(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	log := slog.New(slog.NewTextHandler(stderr, nil))
-	model, runner, err := answerer(os.Getenv, *useScript, log)
+	model, runner, err := answerer(os.Getenv, *socket, *useScript, log)
 	if err != nil {
 		fmt.Fprintf(stderr, "dcode serve: %v\n", err)
 		return 1

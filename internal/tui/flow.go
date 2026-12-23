@@ -244,12 +244,35 @@ func (m *model) drawQuestion(e *entry, width int) []string {
 	return lines
 }
 
+// question says what a yes would allow.
+func (w text) question(e *entry) string {
+	reads := e.about == protocol.BoundaryRead || e.about == protocol.BoundaryRuleRead
+	switch {
+	case e.file && reads:
+		return w.MayRead
+	case e.file:
+		return w.MayWrite
+	case e.about == protocol.BoundaryNetwork:
+		return w.MayNetwork
+	case e.about == protocol.BoundaryWrite:
+		return w.MayEscape
+	}
+	return w.MayRun
+}
+
 // wholeCommand is the question and every character of its command. A mark goes
 // before what continues the line above, where no command can write one: two
 // commands never look like one that did not fit.
 func (m *model) wholeCommand(e *entry, width int) []string {
 	look := m.opts.Look
-	lines := []string{look.paint(accent, m.marks.Ask) + " " + look.paint(strong, m.words.MayRun)}
+	var lines []string
+	for i, line := range m.wrap(m.words.question(e), width-2) {
+		mark := " "
+		if i == 0 {
+			mark = look.paint(accent, m.marks.Ask)
+		}
+		lines = append(lines, mark+" "+look.paint(strong, line))
+	}
 	for _, command := range strings.Split(exposed(e.text, look.ASCII), "\n") {
 		for i, piece := range strings.Split(ansi.Hardwrap(command, max(1, width-4), true), "\n") {
 			mark := "    "

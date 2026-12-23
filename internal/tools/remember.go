@@ -82,7 +82,11 @@ func (t rememberTool) Declare(input json.RawMessage) (policy.Request, error) {
 	if _, err := t.input(input); err != nil {
 		return policy.Request{}, err
 	}
-	return declare("remember", t.workspace, memory.Path, true)
+	req, err := declare("remember", t.workspace, memory.Path, true)
+	if err == nil && !req.Paths[0].Inside() {
+		return req, &ToolError{Tool: "remember", Code: CodeDenied, Reason: memory.Path + " is a link to outside the workspace", Hint: "Tell the person"}
+	}
+	return req, err
 }
 
 func (t rememberTool) Execute(_ context.Context, input json.RawMessage, s *State) (Result, error) {
@@ -90,15 +94,15 @@ func (t rememberTool) Execute(_ context.Context, input json.RawMessage, s *State
 	if err != nil {
 		return Failed(err), nil
 	}
-	root, rel, err := open("remember", t.workspace, memory.Path)
+	at, err := open("remember", t.workspace, memory.Path, s)
 	if err != nil {
 		return Failed(err), nil
 	}
-	defer root.Close()
-	current, _, err := load("remember", root, rel)
+	defer at.Close()
+	current, _, err := load("remember", at)
 	var missing *ToolError
 	if errors.As(err, &missing) && missing.Code == CodeNotFound {
-		err = root.MkdirAll(filepath.Dir(rel), 0o755)
+		err = at.MkdirAll(filepath.Dir(at.rel), 0o755)
 	}
 	if err != nil {
 		return Failed(err), nil
@@ -117,7 +121,7 @@ func (t rememberTool) Execute(_ context.Context, input json.RawMessage, s *State
 	}
 	// Added in one write at the end, so that two conversations at the same
 	// time both keep their notes, and what was there is never rewritten.
-	f, err := root.OpenFile(rel, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	f, err := at.OpenFile(at.rel, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return Failed(err), nil
 	}

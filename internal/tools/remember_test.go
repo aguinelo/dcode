@@ -76,7 +76,7 @@ func TestRememberDeclaresOnlyItsFile(t *testing.T) {
 		return req
 	}
 	req := declared()
-	if len(req.Paths) != 1 || req.Paths[0].Rel != memory.Path || !req.Paths[0].Write || req.Command != "" || policy.Evaluate(req).Decision != policy.DecisionAllow {
+	if len(req.Paths) != 1 || req.Paths[0].Rel != memory.Path || !req.Paths[0].Write || req.Command != "" || judge(req).Decision != policy.DecisionAllow {
 		t.Errorf("got %+v", req)
 	}
 	// A repository can bring a link in place of the directory.
@@ -84,8 +84,9 @@ func TestRememberDeclaresOnlyItsFile(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(b.dir, ".dcode")); err != nil {
 		t.Fatal(err)
 	}
-	if v := policy.Evaluate(declared()); v.Decision != policy.DecisionDeny {
-		t.Errorf("a link out of the workspace: %+v", v)
+	raw, _ := json.Marshal(note("gotcha", "s", "b"))
+	if _, err := b.tools["remember"].Declare(raw); err == nil {
+		t.Error("a link out of the workspace is for a person to allow")
 	}
 	if res := b.run("remember", note("gotcha", "s", "b")); !res.IsError {
 		t.Error("wrote through the link")
@@ -93,4 +94,8 @@ func TestRememberDeclaresOnlyItsFile(t *testing.T) {
 	if left, _ := os.ReadDir(outside); len(left) != 0 {
 		t.Errorf("left %v outside", left)
 	}
+}
+
+func judge(r policy.Request) policy.Verdict {
+	return policy.Evaluate(r, policy.ModeWorkspaceWrite, policy.PolicyOnRequest, policy.DefaultRules(), nil, policy.Access.Inside)
 }

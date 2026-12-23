@@ -9,7 +9,7 @@
 
 <p align="center"><a href="README.md">English</a> | Português</p>
 
-O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, que roda no seu terminal. Ele lê o seu código, edita arquivos, roda comandos, testes e Git, e resolve tarefas de vários passos a partir de um pedido em linguagem comum. Você aprova cada comando antes de rodar, e cada conversa registra quanto usou em tokens e em dólar.
+O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, que roda no seu terminal. Ele lê o seu código, edita arquivos, roda comandos, testes e Git, e resolve tarefas de vários passos a partir de um pedido em linguagem comum. No macOS, os comandos rodam num sandbox: o trabalho dentro do projeto segue sem interromper você, e sair dele precisa do seu sim. Cada conversa registra quanto usou em tokens e em dólar.
 
 <p align="center"><a href="#instalar"><b>Instalar</b></a> &nbsp;|&nbsp; <a href="#destaques"><b>Destaques</b></a> &nbsp;|&nbsp; <a href="#como-funciona-um-turno"><b>Como funciona</b></a> &nbsp;|&nbsp; <a href="#roadmap"><b>Roadmap</b></a></p>
 
@@ -20,7 +20,7 @@ O dcode é um agente de IA para programar, open source (MIT) e escrito em Go, qu
 ## Destaques
 
 - **Custo por tarefa:** tokens e custo estimado em dólar de cada conversa, ao lado do resultado que você marcou: resolveu, resolveu com correção ou abandonou. O `dcode stats --days 7` [soma a semana](#custo-e-uso).
-- **Comandos só com aprovação:** o comando aparece inteiro na tela e só roda com o seu sim. Sem resposta em dois minutos, vale como não.
+- **Você decide o que sai do projeto:** no macOS, o trabalho dentro dele roda num sandbox, sem interromper você. Rede, arquivos de fora e segredos esperam o seu sim. Sem resposta em dois minutos, vale como não.
 - **Só termina depois de verificar:** se mudou arquivos, o agente não encerra sem rodar o [comando que verifica o projeto](#a-verificação-obrigatória). Quem cobra é o programa. Se falhar, ele volta a corrigir ou diz que falhou.
 - **Edição protegida:** o agente só edita um arquivo que já leu. Se você mudou o arquivo enquanto isso, a edição é recusada até ele ler a sua versão.
 - **Rápido e leve:** abre em 29 ms e usa 13 MB de memória, [menos que Claude Code, Codex e OpenCode](#comparação). É um executável só, com download de 4 MB, sem Node, Python ou Docker.
@@ -67,7 +67,7 @@ me explica como funciona o login neste projeto
 ## Instalar
 
 > [!WARNING]
-> O dcode ainda não tem sandbox. Ele edita arquivos do diretório que você abriu sem perguntar, e um comando que você permite pode fazer tudo que o seu usuário pode. Leia cada comando antes de permitir, e use o dcode só num repositório em que você confia, com o seu trabalho já commitado.
+> O sandbox funciona no macOS. No Linux ainda não há: o dcode pergunta antes de cada comando, e um comando que você permite pode fazer tudo que o seu usuário pode. Nos dois, o dcode edita os arquivos do diretório que você abriu sem perguntar, então deixe o seu trabalho já commitado.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | sh
@@ -111,7 +111,7 @@ cd seu-projeto
 dcode
 ```
 
-Escreva o que você quer e aperte <kbd>Enter</kbd>. Quando o modelo quiser rodar um comando, o dcode mostra o comando inteiro: <kbd>a</kbd> permite e <kbd>d</kbd> nega.
+Escreva o que você quer e aperte <kbd>Enter</kbd>. Quando algo precisa da sua permissão, o dcode mostra o comando inteiro, ou o arquivo, e diz o que você estaria liberando: <kbd>a</kbd> permite e <kbd>d</kbd> nega.
 
 Para conhecer a tela sem chave e sem custo, rode `dcode --scripted`. É a mesma tela, respondida por um roteiro fixo.
 
@@ -163,11 +163,10 @@ flowchart TD
     modelo --> quer{Ele quer uma ferramenta?}
     quer -- não --> fim([Resposta na tela])
     quer -- sim --> politica{O que diz a política?}
-    politica -- "arquivo dentro do projeto" --> roda[Roda a ferramenta]
-    politica -- "comando" --> pergunta{Você permite?}
-    politica -- "arquivo fora, ou escrita no .git" --> nega[Recusa e diz por quê]
+    politica -- "trabalho dentro do projeto" --> roda[Roda a ferramenta, comandos no sandbox]
+    politica -- "rede, arquivo de fora, .git, .env, ou comando que destrói" --> pergunta{Você permite?}
     pergunta -- sim --> roda
-    pergunta -- "não, ou passam dois minutos" --> nega
+    pergunta -- "não, ou passam dois minutos" --> nega[Recusa e diz por quê]
     roda --> resultado[O resultado vai para o log]
     nega --> resultado
     resultado --> log
@@ -181,12 +180,17 @@ O log só cresce, e o contexto de cada chamada é montado a partir dele. Por iss
 
 O que o dcode garante no código, diga o modelo o que disser:
 
-- As ferramentas de arquivo só trabalham dentro do diretório que você abriu. Link simbólico que leva para fora é recusado.
-- As ferramentas de arquivo nunca escrevem dentro do `.git`, porque um hook gravado ali rodaria depois sem ninguém ter permitido.
-- Cada comando precisa da sua resposta. Não existe "permitir sempre".
+- No macOS, quem segura cada comando é o próprio sistema, pelo Seatbelt. O comando só escreve no projeto, em diretórios temporários e nos caches de ferramentas como Go e npm. Ele não tem rede, a não ser para servidores da sua própria máquina.
+- No sandbox, um comando não escreve os hooks nem as configurações do git, que rodariam depois, fora dele. Também não lê os lugares onde credenciais costumam ficar, como `~/.aws` e `~/.ssh`, nem o ambiente de outros programas.
+- O dcode pergunta antes de um comando usar a rede ou sair do sandbox, antes de ler ou mudar um arquivo fora do projeto e antes de mexer em `.env`, chaves, arquivos de lock, `.git` e `.dcode`. Pergunta também sobre comandos que destroem ou publicam, como `rm -rf`, `git push --force` e `npm publish`.
+- Um sim vale para uma chamada. Não existe "permitir sempre".
+- Se o sandbox não puder ser usado no seu Mac, o dcode diz o motivo e não abre a conversa.
+- No Linux, enquanto não há sandbox, cada comando precisa da sua resposta.
 - A `DCODE_API_KEY` é retirada do ambiente de cada comando. O resto do seu ambiente vai junto.
 - A chave vem só do ambiente. O dcode nunca grava a chave em disco e recusa a chave no arquivo de configuração.
 - Arquivo de configuração dentro de um projeto não é lido, então um repositório não consegue escolher para onde a sua chave vai.
+
+O sandbox tem limites. Um comando pode ler a maior parte dos seus arquivos, inclusive o `.env` do projeto, e o que ele imprime vai para o modelo. Ele alcança servidores da sua própria máquina, como um banco de dados local. Perguntar sobre comandos destrutivos é atenção, e não barreira: dá para escrever a mesma coisa de outro jeito.
 
 Sai da sua máquina o que o modelo precisa: as suas mensagens, o conteúdo dos arquivos que ele lê e a saída dos comandos que ele roda, tudo para a API que você configurou. O dcode não tem telemetria e não procura versão nova.
 
@@ -266,7 +270,7 @@ Variável de ambiente ganha do arquivo.
 O dcode lê `CLAUDE.md`, `AGENTS.md` e `DCODE.md` quando uma conversa começa, e entrega ao modelo com o nome de cada um. Primeiro ele olha na pasta de configuração, para o que você quer em todo projeto, e depois na pasta onde você abriu o dcode. Quando dois arquivos discordam, vale o último: o do projeto sobre o seu, e o `DCODE.md` sobre o `AGENTS.md` sobre o `CLAUDE.md`.
 
 - A conversa fica com as instruções com que começou. Mudança no arquivo vale para a próxima.
-- Nenhuma instrução tira a pergunta antes de um comando. Quem pergunta é o código, que não lê esses arquivos.
+- Nenhuma instrução muda o sandbox nem tira uma pergunta. Os dois são código, que não lê esses arquivos.
 - Um arquivo que existe e não pode ser lido para o turno e diz por quê. O limite é de 64 KiB cada, e um link do projeto não pode levar para fora dele.
 - Arquivos em subpastas não são carregados, e um `@arquivo` dentro do `CLAUDE.md` não é expandido.
 
@@ -299,7 +303,7 @@ Quando o dcode muda arquivos, ele não encerra a tarefa antes de rodar o comando
 - Sem um comando definido, o dcode avisa que nada foi verificado.
 - Uma conversa que só leu arquivos não roda nada.
 
-A verificação precisa da sua resposta, como qualquer comando. O arquivo de configuração é o mesmo para todos os projetos, então, quando cada um tem o seu comando, defina na hora de abrir o dcode:
+No macOS a verificação roda no sandbox, sem perguntar. No Linux ela precisa da sua resposta, como qualquer comando. O arquivo de configuração é o mesmo para todos os projetos, então, quando cada um tem o seu comando, defina na hora de abrir o dcode:
 
 ```bash
 DCODE_VERIFY_COMMAND="npm test" dcode
@@ -342,6 +346,7 @@ flowchart LR
 | `internal/contextengine` | Transforma um log no que o modelo lê, sempre com o mesmo resultado |
 | `internal/behavior` | O prompt de sistema |
 | `internal/policy` | Decide se uma chamada roda, pergunta ou é recusada |
+| `internal/sandbox` | Roda cada comando de um jeito que o sistema o segura |
 | `internal/tools` | `read`, `write`, `edit`, `bash` e `remember` |
 | `internal/vcs` | O que o dcode pergunta ao git, sempre sem mudar nada |
 | `internal/memory` | As anotações que passam de uma conversa para a outra |
@@ -364,7 +369,7 @@ Antes de mudar alguma coisa, leia o [`AGENTS.md`](AGENTS.md). Ele tem as regras 
 
 ## Roadmap
 
-O dcode está no começo. O que vem a seguir, no [plano completo](docs/pm/ROADMAP.pt-BR.md), é um sandbox em volta dos comandos, no macOS e no Linux.
+O dcode está no começo. O que vem a seguir, no [plano completo](docs/pm/ROADMAP.pt-BR.md), é o sandbox no Linux e a escolha de quanto o dcode pode fazer sozinho.
 
 Também não há compactação, então uma conversa muito longa acaba quando enche a janela do modelo. Windows não é suportado, e Claude é a única família de modelo.
 

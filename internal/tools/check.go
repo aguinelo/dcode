@@ -3,10 +3,11 @@ package tools
 import (
 	"context"
 	"fmt"
-	"io"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/aguinelo/dcode/internal/sandbox"
 )
 
 // maxCheckOutput is how many bytes of a check are kept: its last ones, where
@@ -28,9 +29,9 @@ type Checked struct {
 }
 
 // Check runs the command that says whether the work is good, for at most limit.
-func Check(ctx context.Context, workspace, command string, limit time.Duration) Checked {
+func Check(ctx context.Context, workspace, command string, limit time.Duration, cage *sandbox.Config) Checked {
 	out := &tail{max: maxCheckOutput}
-	end := runBash(ctx, workspace, command, limit, out)
+	end := runBash(ctx, bashCall{workspace, command, AccessWorkspace, cage}, limit, out)
 	text, cut := out.text()
 	return Checked{
 		Passed: end.passed(), Ran: end.exit != exitCannotRun && end.exit != exitNotFound,
@@ -66,8 +67,6 @@ type tail struct {
 	all  int
 }
 
-var _ io.Writer = (*tail)(nil)
-
 func (t *tail) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -77,6 +76,12 @@ func (t *tail) Write(p []byte) (int, error) {
 		t.kept = append(t.kept[:0], t.kept[over:]...)
 	}
 	return len(p), nil
+}
+
+func (t *tail) has(words ...string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return mentions(t.kept, words)
 }
 
 func (t *tail) text() (text string, cut bool) {

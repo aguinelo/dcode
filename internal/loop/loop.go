@@ -13,8 +13,10 @@ import (
 	"github.com/aguinelo/dcode/internal/behavior"
 	"github.com/aguinelo/dcode/internal/contextengine"
 	"github.com/aguinelo/dcode/internal/memory"
+	"github.com/aguinelo/dcode/internal/policy"
 	"github.com/aguinelo/dcode/internal/protocol"
 	"github.com/aguinelo/dcode/internal/provider"
+	"github.com/aguinelo/dcode/internal/sandbox"
 	"github.com/aguinelo/dcode/internal/session"
 	"github.com/aguinelo/dcode/internal/tools"
 )
@@ -56,6 +58,10 @@ type Config struct {
 	// checked. Without a command, it ends saying that nothing was.
 	Check     bool
 	Criterion Criterion
+
+	// Sandbox holds every command. Nil is for a system that dcode has none
+	// for: there, a person is asked before each command.
+	Sandbox *sandbox.Config
 }
 
 // Engine runs the turns of every session.
@@ -86,6 +92,11 @@ func New(cfg Config) (*Engine, error) {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
+	if cfg.Sandbox != nil { // better no session than one that only seems to be held
+		if _, err := sandbox.New(*cfg.Sandbox, policy.ModeWorkspaceWrite); err != nil {
+			return nil, err
+		}
+	}
 	return &Engine{cfg: cfg, family: family.Name(), pause: pause, states: map[string]*tools.State{}}, nil
 }
 
@@ -98,7 +109,7 @@ func (e *Engine) Run(ctx context.Context, turn session.Turn, emit session.Emit) 
 	}
 	r := &run{
 		engine: e, turn: turn, emit: emit,
-		tools: tools.New(turn.Session.Workspace, tools.DefaultLimits()), state: e.stateOf(turn.Session.ID),
+		tools: tools.New(turn.Session.Workspace, tools.DefaultLimits(), e.cfg.Sandbox), state: e.stateOf(turn.Session.ID),
 	}
 	if e.cfg.MemoryEntries > 0 {
 		r.tools = append(r.tools, tools.NewRemember(turn.Session.Workspace, time.Now))
@@ -166,6 +177,9 @@ func (r *run) context(ctx context.Context) (contextengine.Session, error) {
 		return sess, err
 	}
 	prompt := behavior.Prompt{Doctrine: behavior.Default(), Boundary: behavior.AskBeforeCommands}
+	if r.engine.cfg.Sandbox != nil {
+		prompt.Boundary = behavior.InSandbox
+	}
 	if find := r.engine.cfg.Instructions; find != nil {
 		if prompt.Instructions, err = find(r.turn.Session.Workspace); err != nil {
 			return sess, err

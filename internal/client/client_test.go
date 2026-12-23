@@ -52,7 +52,7 @@ func daemon(t *testing.T, dir string, delay time.Duration) (stop func()) {
 
 func shortDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "dcode-test-") // short enough for a socket path
+	dir, err := os.MkdirTemp("", "dcode-test-") // short enough for a socket path
 	if err != nil {
 		t.Fatal(err)
 	}

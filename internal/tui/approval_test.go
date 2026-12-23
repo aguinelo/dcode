@@ -72,6 +72,33 @@ func TestApproval_Keys(t *testing.T) {
 	}
 }
 
+// A yes to one thing is not a yes to another, so the question says which it is.
+func TestApproval_SaysWhatItAllows(t *testing.T) {
+	t.Parallel()
+	for about, q := range map[string]struct{ command, path, want string }{
+		protocol.BoundaryNetwork:   {"curl x", "", "com acesso à rede?"},
+		protocol.BoundaryWrite:     {"make install", "", "fora do sandbox, sem proteção?"},
+		protocol.BoundaryRule:      {"rm -rf x", "", "Rodar este comando?"},
+		protocol.BoundaryCommand:   {"make", "", "Rodar este comando?"},
+		protocol.BoundaryRead:      {"", "/etc/hosts", "Ler este arquivo e mandar para o modelo?"},
+		protocol.BoundaryRuleRead:  {"", "/w/.env", "Ler este arquivo e mandar para o modelo?"},
+		protocol.BoundaryRuleWrite: {"", "/w/.git/config", "Alterar este arquivo?"},
+		"write outside":            {"", "/w/.git/config", "Alterar este arquivo?"},
+	} {
+		t.Run(about, func(t *testing.T) {
+			t.Parallel()
+			d := newFakeDaemon()
+			s := open(t, d, (&watch{}).options)
+			s.shows("test-model")
+			startTurn(d, "new", "vai")
+			call(d, "new", "c", "bash", `{"command":"x"}`)
+			d.emit("new", protocol.EventApprovalRequired, protocol.ApprovalRequest{ApprovalID: "q", ToolCallID: "c", Command: q.command, Path: q.path, BoundaryCrossed: about, ExpiresAt: clock.Add(time.Minute)})
+			s.shows(q.want)
+			s.shows(q.command + q.path)
+		})
+	}
+}
+
 // A question can come in the middle of a word.
 func TestApproval_AKeyBeingTypedIsNotAnAnswer(t *testing.T) {
 	t.Parallel()

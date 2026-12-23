@@ -21,6 +21,7 @@ type text struct {
 	Restarted, Stop, Interrupting, QuitAgain    string
 	TooManyRounds, Repeated, CutAnswer          string
 	MayRun, Answers, Waiting, AnswerFirst       string
+	MayNetwork, MayEscape, MayRead, MayWrite    string // in place of MayRun
 	ReadFirst                                   string // in place of Answers
 	Allowed, Denied, NoAnswer                   string
 	Action, Actions                             string // Action takes a duration; Actions a number and a duration
@@ -54,7 +55,9 @@ var languages = map[string]text{
 		TooManyRounds: "o turno chegou ao limite de rodadas; mande continuar se quiser que ele siga",
 		Repeated:      "o modelo repetia a mesma ação, então o turno parou",
 		CutAnswer:     "a resposta chegou ao tamanho máximo e foi cortada",
-		MayRun:        "Rodar este comando?", Answers: "a permite   d nega",
+		MayNetwork:    "Rodar este comando com acesso à rede?", MayEscape: "Rodar este comando fora do sandbox, sem proteção?",
+		MayRead: "Ler este arquivo e mandar para o modelo?", MayWrite: "Alterar este arquivo?",
+		MayRun: "Rodar este comando?", Answers: "a permite   d nega",
 		ReadFirst: "d nega   PgUp mostra o resto; para permitir, veja o comando inteiro", Waiting: "Esperando sua resposta", AnswerFirst: "responda à pergunta acima",
 		Allowed: "você permitiu", Denied: "negado", NoAnswer: "negado, ninguém respondeu a tempo",
 		Stop: "^C interrompe", Interrupting: "interrompendo", QuitAgain: "^C de novo para sair",
@@ -96,7 +99,9 @@ var languages = map[string]text{
 		TooManyRounds: "the turn reached its limit of rounds; say continue if you want it to go on",
 		Repeated:      "the model kept repeating the same action, so the turn stopped",
 		CutAnswer:     "the answer reached its maximum size and was cut",
-		MayRun:        "Run this command?", Answers: "a allows   d denies",
+		MayNetwork:    "Run this command with access to the network?", MayEscape: "Run this command outside the sandbox, with no protection?",
+		MayRead: "Read this file and send it to the model?", MayWrite: "Change this file?",
+		MayRun: "Run this command?", Answers: "a allows   d denies",
 		ReadFirst: "d denies   PgUp shows the rest; to allow it, see the whole command", Waiting: "Waiting for your answer", AnswerFirst: "answer the question above",
 		Allowed: "you allowed it", Denied: "denied", NoAnswer: "denied, nobody answered in time",
 		Stop: "^C interrupts", Interrupting: "interrupting", QuitAgain: "^C again to quit",

@@ -17,7 +17,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T09 | TUI mínima | client-tui | T02 | done |
 | T10 | Medição de uso | usage-measurement | T07, T09 | done |
 | T11 | Aceite da v0 | — | T07 a T10 | done |
-| T12 | Sandbox e política | sandbox-policy | T15 | todo |
+| T12 | Sandbox e política | sandbox-policy | T15 | doing |
 | T13 | Instruções carregadas pelo harness | behavior-definition, configuration | T11 | review |
 | T14 | Memória persistente | learned-memory | T13 | review |
 | T15 | Fluxo de trabalho | agent-loop, behavior-definition | T14 | review |
@@ -88,6 +88,11 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - Testes de fuga: escrita fora da área permitida e acesso à rede são barrados de verdade, em cada sistema.
 - Seatbelt no macOS, bubblewrap e Landlock no Linux; sandbox e aprovação como eixos separados.
 - Só depois desta tarefa o dcode roda em outros projetos.
+- **Loop 1, macOS, pronto:** a tabela de decisão, as regras de atenção, o Seatbelt com
+  testes que tentam escapar, e a pergunta que diz o que está sendo liberado. O trabalho
+  no projeto, com a verificação obrigatória, roda sem perguntar.
+- **Loop 2:** o Linux, os modos `plan`, `assist` e `auto`, e a liberação para outros projetos.
+- **Fora do recorte:** trava de administrador e concessões que duram mais que uma chamada.
 
 ### T13 — Instruções
 - O harness lê os arquivos de instrução ao criar a sessão e os põe no prompt, com

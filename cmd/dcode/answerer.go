@@ -3,6 +3,9 @@ package main
 import (
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -11,7 +14,9 @@ import (
 	"github.com/aguinelo/dcode/internal/loop"
 	"github.com/aguinelo/dcode/internal/memory"
 	"github.com/aguinelo/dcode/internal/provider"
+	"github.com/aguinelo/dcode/internal/sandbox"
 	"github.com/aguinelo/dcode/internal/scripted"
+	"github.com/aguinelo/dcode/internal/server"
 	"github.com/aguinelo/dcode/internal/session"
 )
 
@@ -19,7 +24,7 @@ import (
 const scriptDelay = 60 * time.Millisecond
 
 // answerer returns what answers the turns, and its name.
-func answerer(getenv func(string) string, useScript bool, log *slog.Logger) (model string, r session.Runner, err error) {
+func answerer(getenv func(string) string, socket string, useScript bool, log *slog.Logger) (model string, r session.Runner, err error) {
 	if useScript {
 		return scripted.Model, scripted.Runner{Delay: scriptDelay}, nil
 	}
@@ -64,6 +69,17 @@ func answerer(getenv func(string) string, useScript bool, log *slog.Logger) (mod
 	}
 	command := strings.TrimSpace(settings.String(config.VerifyCommand, ""))
 	cfg.Criterion = loop.Criterion{Name: command, Command: command}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", nil, fmt.Errorf("find the home directory: %w", err)
+	}
+	if runtime.GOOS == "darwin" { // elsewhere, dcode asks before each command
+		box := sandbox.Defaults(getenv, home)
+		// Whoever reaches a daemon can run anything, so no command does.
+		usual := server.SocketPath(func(string) string { return "" })
+		box.Daemons = []string{filepath.Dir(usual), server.SocketPath(getenv), socket}
+		cfg.Sandbox = &box
+	}
 	engine, err := loop.New(cfg)
 	if err != nil {
 		return "", nil, err

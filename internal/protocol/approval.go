@@ -9,13 +9,22 @@ type ApprovalRequest struct {
 	ToolCallID      string    `json:"tool_call_id"`
 	Tool            string    `json:"tool"`
 	Command         string    `json:"command,omitempty"` // exactly as it would run
+	Path            string    `json:"path,omitempty"`    // of the file, when it is not a command; with links resolved
+	Rule            string    `json:"rule,omitempty"`    // the rule that asked, if it was one
 	BoundaryCrossed string    `json:"boundary_crossed"`
 	ExpiresAt       time.Time `json:"expires_at"` // when no answer becomes a no
 }
 
-// BoundaryCommand is crossed by every command while there is no sandbox to
-// hold one.
-const BoundaryCommand = "command"
+// What a question can be about.
+const (
+	BoundaryNetwork   = "network"
+	BoundaryWrite     = "workspace_write"
+	BoundaryRead      = "filesystem_read"
+	BoundaryCommand   = "command" // any command, where there is no sandbox
+	BoundaryRuleWrite = "rule:write"
+	BoundaryRuleRead  = "rule:read"
+	BoundaryRule      = "rule:command"
+)
 
 // ApprovalDecision is a person's answer.
 type ApprovalDecision string

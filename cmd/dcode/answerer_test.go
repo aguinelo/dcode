@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
+
+	"github.com/aguinelo/dcode/internal/sandbox"
 )
 
 func TestAnswerer(t *testing.T) {
@@ -34,7 +37,10 @@ func TestAnswerer(t *testing.T) {
 			}
 			return c.vars[name]
 		}
-		model, r, err := answerer(getenv, false, slog.New(slog.DiscardHandler))
+		model, r, err := answerer(getenv, "/tmp/x.sock", false, slog.New(slog.DiscardHandler))
+		if errors.Is(err, sandbox.ErrUnavailable) {
+			t.Skip(err) // where a sandbox runs the tests, there is none to be had
+		}
 		if model != c.model || (r == nil) != (c.says != "") || c.says != "" && (err == nil || !strings.Contains(err.Error(), c.says)) {
 			t.Errorf("%s: %q, %v", c.name, model, err)
 		}

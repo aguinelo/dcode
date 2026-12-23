@@ -20,8 +20,9 @@ func Run(ctx context.Context, dir, input string, args ...string) (string, error)
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	// A monitor, and fetching what a partial clone lacks, would run a command
-	// that the repository can choose.
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false"}, args...)...)
+	// that the repository can choose. So would the settings of a repository made
+	// of loose files, which a command can write in the workspace.
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false", "-c", "safe.bareRepository=explicit"}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_NO_LAZY_FETCH=1", "GIT_OPTIONAL_LOCKS=0", "DCODE_API_KEY=")
 	cmd.Stdin = strings.NewReader(input)

@@ -77,6 +77,12 @@ func (r *run) call(ctx context.Context, c contextengine.ToolCall) (tools.Result,
 	if no != nil {
 		return *no, nil
 	}
+	for _, a := range request.Paths {
+		if tool.Name() != "bash" && !a.Inside() { // the policy, or the person, allowed this one
+			r.state.Reach(a.Path)
+			defer r.state.Reach("")
+		}
+	}
 	result, err := r.watched(ctx, tool, c.Input)
 	if err != nil {
 		return tools.Failed(err), nil
@@ -89,27 +95,41 @@ func (r *run) call(ctx context.Context, c contextengine.ToolCall) (tools.Result,
 // check of the project is a request of no call.
 func (r *run) permit(ctx context.Context, callID string, request policy.Request) (*tools.Result, error) {
 	no := func(result tools.Result) (*tools.Result, error) { return &result, nil }
-	verdict := policy.Evaluate(request)
+	verdict := r.judge(request)
 	switch verdict.Decision {
 	case policy.DecisionAllow:
 		return nil, nil
 	case policy.DecisionEscalate:
-		allowed, expired, err := r.turn.Ask(ctx, protocol.ApprovalRequest{
-			ToolCallID: callID, Tool: request.Tool, Command: request.Command, BoundaryCrossed: protocol.BoundaryCommand,
-		})
+		question := protocol.ApprovalRequest{
+			ToolCallID: callID, Tool: request.Tool, Command: request.Command, BoundaryCrossed: string(verdict.Boundary), Rule: verdict.Rule,
+		}
+		if request.Command == "" && len(request.Paths) > 0 {
+			question.Path = request.Paths[0].Path
+		}
+		allowed, expired, err := r.turn.Ask(ctx, question)
 		switch {
 		case err != nil:
 			return nil, err
 		case ctx.Err() != nil:
 			return no(refusal(notRun))
 		case expired:
-			return no(denied("Nobody answered in time, so the command did not run"))
+			return no(denied("Nobody answered in time, so this did not run"))
 		case !allowed:
-			return no(denied("The person did not allow this command, so it did not run"))
+			return no(denied("The person did not allow this, so it did not run"))
 		}
 		return nil, nil
 	}
 	return no(denied(verdict.Reason))
+}
+
+// judge decides on a request. Where nothing holds a command, a person sees
+// each one.
+func (r *run) judge(request policy.Request) policy.Verdict {
+	verdict := policy.Evaluate(request, policy.ModeWorkspaceWrite, policy.PolicyOnRequest, policy.DefaultRules(), policy.WithheldNetwork{}, policy.Access.Inside)
+	if request.Command != "" && r.engine.cfg.Sandbox == nil && verdict.Decision != policy.DecisionDeny {
+		return policy.Verdict{Decision: policy.DecisionEscalate, Boundary: policy.BoundaryCommand, Reason: "commands run without a sandbox"}
+	}
+	return verdict
 }
 
 func (r *run) find(name string) tools.Tool {

@@ -1,6 +1,6 @@
 # Mudanças de spec propostas
 
-**Todas aprovadas pelo Aguinelo em 22/12/2026** e já aplicadas nas specs, cada
+**As de P1 a P9 foram aprovadas pelo Aguinelo em 22/12/2026** e já aplicadas nas specs, cada
 família com a sua entrada de changelog. A tabela fica como registro do que mudou:
 "hoje" é como a spec era antes.
 
@@ -15,3 +15,14 @@ família com a sua entrada de changelog. A tabela fica como registro do que mudo
 | P7 | backlog T08 | "Modelo e credencial lidos de arquivo" | Credencial só por `DCODE_API_KEY`; no arquivo, a partida falha | É o que a RN-3 da própria spec manda |
 | P8 | client-tui §6 | `a`, `A`, `P` e `G` permitem por alcances diferentes | Só `a`, uma vez | Recorte da D4 |
 | P9 | client-tui | Coluna lateral, barra no topo, painel de plano, mascote | Nada disso | Tela "Resumo", aprovada em 22/12/2026 |
+
+## Esperando aprovação
+
+Vieram da T12, em 23/12/2026. As specs ainda dizem o que está em "hoje".
+
+| # | Spec | Hoje a spec diz | O código faz | Por quê |
+|---|---|---|---|---|
+| P10 | sandbox-policy `.config` | `DCODE_ALLOW_NETWORK` é `true`: rede não pergunta | Rede sempre pergunta; não há a chave | É o recorte aprovado para a T12, e é o que a tabela do `.r` diz |
+| P11 | sandbox-policy, changelog de 26/08/2026 | O modelo não tem como pedir para um comando sair da fronteira | `bash` tem o campo `access`: `network` ou `full`. Os dois perguntam | Sem isso, um comando barrado não podia virar pergunta |
+| P12 | client-server-protocol §5.1 | A pergunta leva só o comando | Leva também `path` e `rule`, e `boundary_crossed` pode ser `rule:write`, `rule:read` ou `rule:command` | A tela precisa dizer o que está sendo liberado |
+| P13 | sandbox-policy `.config` | Regras e caminhos escondidos vêm da configuração | São fixos no código | Configurar fica para depois; os padrões são os da spec |

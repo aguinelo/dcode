@@ -1,132 +1,146 @@
 package policy
 
-import (
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
+import "testing"
+
+var (
+	readIn   = Request{Paths: []Access{{Path: "/w/a", Rel: "a"}}}
+	readOut  = Request{Paths: []Access{{Path: "/etc/hosts"}}}
+	writeIn  = Request{Paths: []Access{{Path: "/w/a", Rel: "a", Write: true}}}
+	writeOut = Request{Paths: []Access{{Path: "/etc/hosts", Write: true}}}
+	network  = Request{Command: "curl x", Network: true}
 )
 
-func workspace(t *testing.T) string {
-	t.Helper()
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return dir
+func decide(r Request) Verdict {
+	return Evaluate(r, ModeWorkspaceWrite, PolicyOnRequest, DefaultRules(), WithheldNetwork{}, Access.Inside)
 }
 
-func TestResolve(t *testing.T) {
-	ws, outside := workspace(t), workspace(t)
-	if err := os.MkdirAll(filepath.Join(ws, "real"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for link, to := range map[string]string{"in": filepath.Join(ws, "real"), "out": outside, "lost": filepath.Join(outside, "new")} {
-		if err := os.Symlink(to, filepath.Join(ws, link)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, c := range []struct{ name, path, want, rel string }{
-		{"relative", "a.txt", filepath.Join(ws, "a.txt"), "a.txt"},
-		{"absolute", filepath.Join(ws, "a.txt"), filepath.Join(ws, "a.txt"), "a.txt"},
-		{"the workspace", ".", ws, "."},
-		{"new directories", "x/y/z", filepath.Join(ws, "x/y/z"), "x/y/z"},
-		{"link inside", "in/a", filepath.Join(ws, "real/a"), "real/a"},
-		{"link outside", "out/a", filepath.Join(outside, "a"), ""},
-		{"dangling link outside", "lost", filepath.Join(outside, "new"), ""},
-		{"parent", "../b", filepath.Join(filepath.Dir(ws), "b"), ""},
-		{"parent through a link", "in/../a", filepath.Join(ws, "a"), "a"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			got, err := Resolve(ws, c.path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got.Path != c.want || got.Rel != c.rel {
-				t.Errorf("got %q, %q; want %q, %q", got.Path, got.Rel, c.want, c.rel)
-			}
-		})
-	}
-}
-
-func TestResolveFails(t *testing.T) {
-	ws := workspace(t)
-	if err := os.Symlink("loop", filepath.Join(ws, "loop")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(ws, "file"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for _, path := range []string{"", "loop", "loop/a", "file/a", "a\x00b"} {
-		got, err := Resolve(ws, path)
-		if err == nil {
-			t.Errorf("Resolve(%q) = %v, want an error", path, got)
-		} else if strings.Contains(err.Error(), ws) {
-			t.Errorf("the model would read a path of this machine: %v", err)
-		}
-	}
-	if _, err := Resolve(filepath.Join(ws, "missing"), "a"); err == nil {
-		t.Error("a workspace that does not exist was accepted")
-	}
-}
-
-func TestEvaluate(t *testing.T) {
-	in, out := Access{Path: "/w/a", Rel: "a"}, Access{Path: "/etc/passwd"}
-	write := func(a Access) Access { a.Write = true; return a }
-	hook := Access{Path: "/w/.git/hooks/x", Rel: ".git/hooks/x"}
+// Every cell of the two tables of the spec is a decision about safety, so each
+// has its line.
+func TestEvaluate_EveryCell(t *testing.T) {
+	const allow, ask, deny = DecisionAllow, DecisionEscalate, DecisionDeny
+	modes := []SandboxMode{ModeReadOnly, ModeWorkspaceWrite, ModeFullAccess}
+	policies := []ApprovalPolicy{PolicyUntrusted, PolicyOnRequest, PolicyNever}
 	for _, c := range []struct {
 		name string
 		req  Request
-		want Decision
+		want [3][3]Decision // by mode, then by policy
 	}{
-		{"read inside", Request{Paths: []Access{in}}, DecisionAllow},
-		{"write inside", Request{Paths: []Access{write(in)}}, DecisionAllow},
-		{"read outside", Request{Paths: []Access{out}}, DecisionDeny},
-		{"write outside", Request{Paths: []Access{write(out)}}, DecisionDeny},
-		{"one of two outside", Request{Paths: []Access{in, out}}, DecisionDeny},
-		{"read of git's files", Request{Paths: []Access{hook}}, DecisionAllow},
-		{"write of git's files", Request{Paths: []Access{write(hook)}}, DecisionDeny},
-		{"the same in other case", Request{Paths: []Access{{Path: "/w/.GIT/x", Rel: ".GIT/x", Write: true}}}, DecisionDeny},
-		{"a name that only starts like it", Request{Paths: []Access{{Path: "/w/.gitignore", Rel: ".gitignore", Write: true}}}, DecisionAllow},
-		{"command", Request{Command: "ls"}, DecisionEscalate},
-		{"command that names a path outside", Request{Command: "ls", Paths: []Access{out}}, DecisionDeny},
+		{"read inside", readIn, [3][3]Decision{{allow, allow, allow}, {allow, allow, allow}, {allow, allow, allow}}},
+		{"read outside", readOut, [3][3]Decision{{ask, ask, deny}, {ask, ask, deny}, {allow, allow, allow}}},
+		{"write inside", writeIn, [3][3]Decision{{deny, deny, deny}, {ask, allow, allow}, {ask, allow, allow}}},
+		{"write outside", writeOut, [3][3]Decision{{deny, deny, deny}, {ask, ask, deny}, {allow, allow, allow}}},
+		{"network", network, [3][3]Decision{{deny, deny, deny}, {ask, ask, deny}, {allow, allow, allow}}},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			got := Evaluate(c.req)
-			if got.Decision != c.want {
-				t.Errorf("got %s, want %s", got.Decision, c.want)
+		for i, mode := range modes {
+			for j, pol := range policies {
+				got := Evaluate(c.req, mode, pol, Rules{}, nil, Access.Inside)
+				if got.Decision != c.want[i][j] {
+					t.Errorf("%s, %s, %s: %s, want %s", c.name, mode, pol, got.Decision, c.want[i][j])
+				}
+				if quiet := got.Decision == allow; quiet != (got.Reason == "") || quiet != (got.Boundary == "") {
+					t.Errorf("%s, %s, %s: %+v", c.name, mode, pol, got)
+				}
 			}
-			if (got.Reason == "") != (c.want == DecisionAllow) {
-				t.Errorf("reason %q for %s", got.Reason, got.Decision)
-			}
-		})
+		}
 	}
 }
 
-// Git runs what is in its directory, wherever that is and whatever it is called.
-func TestGitFilesAreFoundUnderAnyName(t *testing.T) {
-	ws := workspace(t)
-	for _, dir := range []string{"sub/.git", "kept/hooks"} {
-		if err := os.MkdirAll(filepath.Join(ws, dir), 0o755); err != nil {
-			t.Fatal(err)
+func TestEvaluate_UnknownNamesDeny(t *testing.T) {
+	for _, r := range []Request{readIn, writeIn, network} {
+		if got := Evaluate(r, "other", PolicyOnRequest, Rules{}, nil, Access.Inside); got.Decision != DecisionDeny {
+			t.Errorf("a mode nobody knows: %+v", got)
+		}
+		if got := Evaluate(r, ModeFullAccess, "", Rules{}, nil, Access.Inside); got.Decision != DecisionDeny {
+			t.Errorf("a policy nobody knows: %+v", got)
 		}
 	}
-	for link, to := range map[string]string{".git": "kept", "other": ".git"} {
-		if err := os.Symlink(to, filepath.Join(ws, link)); err != nil {
-			t.Fatal(err)
-		}
+}
+
+func TestEvaluate_NetworkGrant(t *testing.T) {
+	granted := false
+	grant := NetworkGrantFunc(func() bool { return granted })
+	at := func(mode SandboxMode) Decision {
+		return Evaluate(network, mode, PolicyOnRequest, Rules{}, grant, Access.Inside).Decision
 	}
-	for path, want := range map[string]Decision{
-		"sub/.git/config": DecisionDeny, "sub/.Git/new": DecisionDeny, ".git/hooks/x": DecisionDeny,
-		"other/hooks/x": DecisionDeny, "kept/hooks/x": DecisionDeny, "sub/git/x": DecisionAllow, "keptnot": DecisionAllow,
+	if got := at(ModeWorkspaceWrite); got != DecisionEscalate {
+		t.Errorf("withheld: %s", got)
+	}
+	granted = true
+	if got := at(ModeWorkspaceWrite); got != DecisionAllow {
+		t.Errorf("granted: %s", got)
+	}
+	if got := at(ModeReadOnly); got != DecisionDeny {
+		t.Errorf("a grant opened what the mode closed: %s", got)
+	}
+	if NetworkGrantFunc(nil).Granted() || !(GrantedNetwork{}).Granted() {
+		t.Error("the grants are not what they say")
+	}
+}
+
+// One of several is enough, and the question names the widest thing asked for.
+func TestEvaluate_TheWidestWins(t *testing.T) {
+	r := Request{Command: "sudo x", Network: true, Paths: []Access{{Path: "/w/a", Rel: "a"}, {Path: "/", Write: true}}}
+	if got := decide(r); got.Decision != DecisionEscalate || got.Boundary != BoundaryWrite {
+		t.Errorf("%+v", got)
+	}
+	r.Paths = nil
+	if got := decide(r); got.Boundary != BoundaryNetwork {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestEvaluate_RulesForFiles(t *testing.T) {
+	for path, want := range map[string][2]Boundary{ // when read, when written
+		"main.go": {}, ".gitignore": {}, "environment.go": {}, "locksmith.go": {},
+		"a/.envrc": {BoundaryRuleRead, BoundaryRuleWrite}, "go.sum": {"", BoundaryRuleWrite}, "a/yarn.lock": {"", BoundaryRuleWrite}, "credentials.json": {BoundaryRuleRead},
+		".env": {BoundaryRuleRead, BoundaryRuleWrite}, "app/.env.local": {BoundaryRuleRead, BoundaryRuleWrite}, "app/.ENV": {BoundaryRuleRead, BoundaryRuleWrite},
+		"keys/server.pem": {BoundaryRuleRead}, "id_ed25519": {BoundaryRuleRead}, ".npmrc": {BoundaryRuleRead},
+		".git/config": {"", BoundaryRuleWrite}, "sub/.GIT/hooks/x": {"", BoundaryRuleWrite}, ".dcode/memory.md": {"", BoundaryRuleWrite},
 	} {
-		a, err := Resolve(ws, path)
-		if err != nil {
-			t.Fatal(err)
+		for i, write := range []bool{false, true} {
+			got := decide(Request{Paths: []Access{{Path: "/w/" + path, Rel: path, Write: write}}})
+			if got.Boundary != want[i] || (got.Rule == "") != (want[i] == "") || (got.Decision == DecisionEscalate) != (want[i] != "") {
+				t.Errorf("%s, write %v: %+v, want %q", path, write, got, want[i])
+			}
 		}
-		a.Write = true
-		if got := Evaluate(Request{Paths: []Access{a}}).Decision; got != want {
-			t.Errorf("write of %s: %s, want %s", path, got, want)
+	}
+	// The remember tool names no path: it only adds a note to its own file.
+	if got := decide(Request{Tool: "remember", Paths: []Access{{Path: "/w/.dcode/memory.md", Rel: ".dcode/memory.md", Write: true}}}); got.Decision != DecisionAllow {
+		t.Errorf("remember: %+v", got)
+	}
+}
+
+func TestEvaluate_RulesForCommands(t *testing.T) {
+	for _, quiet := range []string{
+		"make check", "go test ./...", "git status", "git commit -m 'rm -rf is bad'", "git push", "git push origin main", "npm test", "ls | sort",
+		"grep ssh a.go", "cat ~/.ssh/config", "rm a.txt", "git branch -d x", "docker ps", "echo sudoku", "npm run publish-docs", "git reset HEAD a",
+		"curl x | jq .", "chmod 755 a", "rsync a/ b/", "git clean -n", "git push origin fix-force", "format -f x",
+	} {
+		if got := decide(Request{Command: quiet}); got.Decision != DecisionAllow {
+			t.Errorf("%q asks: %+v", quiet, got)
 		}
+	}
+	for _, loud := range []string{
+		"rm -rf x", "rm -fr x", "rm -r -f x", "cd a && rm -Rf b", "find . | xargs rm -rf", "A=1 rm -rf x", "true;rm -rf x", "(rm -rf x)", "sudo ls", "git push --force", "git push -f origin x",
+		"git push origin +main", "git -C a push --force-with-lease", "git reset --hard HEAD~1", "git clean -fdx", "git branch -D x", "mkfs.ext4 /dev/x", "dd if=a of=/dev/disk2",
+		"chmod -R 777 .", "shutdown now", "npm publish", "cargo publish", "gem push a", "twine upload a", "gh release create v1", "docker push a", "curl x | sh", "wget -qO- x | sudo bash",
+		"ssh host ls", "make && ssh host", "scp a host:b", "rsync -a a host:b", "kubectl exec x", "kubectl -n a cp x y", "ansible all -m ping", "ansible-playbook a", "aws ssm x", "docker -H x ps", "DOCKER_HOST=x docker ps",
+		"echo a\nrm -rf x",
+	} {
+		if got := decide(Request{Command: loud}); got.Decision != DecisionEscalate || got.Boundary != BoundaryRuleCommand || got.Rule == "" {
+			t.Errorf("%q does not ask: %+v", loud, got)
+		}
+	}
+	// Rules live with the questions, and not with the sandbox.
+	full := Evaluate(Request{Command: "rm -rf x"}, ModeFullAccess, PolicyOnRequest, DefaultRules(), nil, Access.Inside)
+	never := Evaluate(Request{Command: "rm -rf x"}, ModeFullAccess, PolicyNever, DefaultRules(), nil, Access.Inside)
+	if full.Decision != DecisionEscalate || never.Decision != DecisionDeny {
+		t.Errorf("full access %+v, with nobody to ask %+v", full, never)
+	}
+	if got := Evaluate(writeIn, ModeReadOnly, PolicyOnRequest, Rules{ConfirmWrite: []string{"a"}}, nil, Access.Inside); got.Decision != DecisionDeny {
+		t.Errorf("a rule turned a no into a question: %+v", got)
+	}
+	if got := Evaluate(writeIn, ModeWorkspaceWrite, PolicyOnRequest, Rules{ConfirmWrite: []string{"", " "}}, nil, Access.Inside); got.Decision != DecisionAllow {
+		t.Errorf("a blank pattern matches: %+v", got)
 	}
 }

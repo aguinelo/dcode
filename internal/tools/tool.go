@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/aguinelo/dcode/internal/policy"
+	"github.com/aguinelo/dcode/internal/sandbox"
 )
 
 // Tool is one thing the model can ask for.
@@ -109,9 +110,11 @@ func DefaultLimits() Limits {
 
 // New returns the tools of a session on workspace, always in the same order:
 // their definitions open the context, and a cache only matches equal bytes.
-func New(workspace string, lim Limits) []Tool {
+//
+// Cage is what holds the commands. Without one, nothing does.
+func New(workspace string, lim Limits, cage *sandbox.Config) []Tool {
 	return []Tool{
-		readTool{workspace, lim}, writeTool{workspace, lim}, editTool{workspace, lim}, bashTool{workspace, lim},
+		readTool{workspace, lim}, writeTool{workspace, lim}, editTool{workspace, lim}, bashTool{workspace, lim, cage},
 	}
 }
 

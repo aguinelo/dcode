@@ -55,7 +55,7 @@ type daemon struct {
 // shortDir returns a temporary directory whose path fits a unix socket.
 func shortDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "dcode-test-")
+	dir, err := os.MkdirTemp("", "dcode-test-")
 	if err != nil {
 		t.Fatal(err)
 	}

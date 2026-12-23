@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -43,8 +44,10 @@ type entry struct {
 	// passed. Of fromModel: a summary shows it, though it is not the last.
 	verified, keep bool
 
-	// Of a question, with id and text, the command. It is done once answered,
-	// and ok if the answer was yes.
+	// Of a question, with id and text, the command or the file. It is done once
+	// answered, and ok if the answer was yes.
+	about   string // the boundary it would cross
+	file    bool   // text is a path
 	expires time.Time
 	late    bool // the answer was that nobody answered
 
@@ -132,7 +135,7 @@ func (t *transcript) fold(e protocol.Event) error {
 		if p.ToolCallID == "" { // the check of the project, which the model did not ask for
 			t.entries = append(t.entries, entry{kind: toolCall, tool: verifyTool, target: oneLine(p.Command), started: e.At})
 		}
-		t.entries = append(t.entries, entry{kind: question, id: p.ApprovalID, text: p.Command, expires: p.ExpiresAt})
+		t.entries = append(t.entries, entry{kind: question, id: p.ApprovalID, text: cmp.Or(p.Command, p.Path), about: p.BoundaryCrossed, file: p.Command == "", expires: p.ExpiresAt})
 	case protocol.EventApprovalResolved:
 		var p protocol.ApprovalResolved
 		if err := json.Unmarshal(e.Payload, &p); err != nil {
