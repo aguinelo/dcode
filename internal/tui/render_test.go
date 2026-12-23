@@ -477,3 +477,30 @@ func TestRender_ANoteShowsWhatItSays(t *testing.T) {
 	call(d, "new", "c1", "remember", `{"type":"gotcha","subject":"generate first","body":"Run go generate."}`)
 	s.shows("Anotar    generate first")
 }
+
+// Several terminals look alike, and a request in the wrong project is work in
+// the wrong project.
+func TestFooter_NamesTheFolder(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		folder string
+		width  int
+		want   string
+		not    string
+	}{
+		{"/work/projects/dcode", 100, "dcode   test-model", "work"},
+		{"/work/projects/dcode", 30, "dcode   test-model", "Tab"},
+		{"/work/projects/dcode", 14, "test-model", "dcode"},
+		{"/work/a-name-that-is-far-too-long-to-show", 100, "a-name-that-is-far-too-…   test-model", "long"},
+		{"/work/\x1b[31mred\nline", 100, "red line   test-model", "\x1b"},
+		{"/", 100, "/   test-model", ""},
+	} {
+		m := newModel(t.Context(), Options{Workspace: c.folder, Lang: "pt-BR"})
+		m.width, m.talk.session.Model = c.width, "test-model"
+		got := m.footer()
+		if bare := ansi.Strip(got); !strings.HasSuffix(bare, c.want) || c.not != "" && strings.Contains(got, c.not) && c.not != "\x1b" ||
+			strings.Contains(got, "\x1b[31m") || ansi.StringWidth(got) > c.width {
+			t.Errorf("%q in %d columns: %q", c.folder, c.width, got)
+		}
+	}
+}

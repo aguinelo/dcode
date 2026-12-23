@@ -5,8 +5,8 @@ verdes. O [plano](PLAN.pt-BR.md) diz o porquê, o [backlog](BACKLOG.pt-BR.md)
 detalha as tarefas, e este arquivo diz a ordem e quando cada fase acaba.
 
 **Fase atual:** 7, fronteira. A T12 está pronta e espera revisão: sandbox no macOS e no
-Linux, e os três modos. Para fechar a fase falta o dcode concluir uma tarefa em outro
-projeto. Da fase 6, a T13, a T14 e a T15 esperam revisão.
+Linux, e os três modos. Em 23/12/2026 o dcode concluiu três tarefas fora deste repositório,
+e a fase espera o aceite do Aguinelo. Da fase 6, a T13, a T14 e a T15 esperam revisão.
 
 A v0 fechou em 22/12/2026, com o aceite da T11: o dcode fez uma mudança real neste
 repositório, e o Aguinelo deu o veredito "resolveu". A conferência está no

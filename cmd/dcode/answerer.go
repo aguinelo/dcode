@@ -53,7 +53,8 @@ func answerer(getenv func(string) string, socket string, useScript bool, log *sl
 	if err != nil {
 		return a, err
 	}
-	transport, err := provider.NewAnthropic(settings.String(config.ModelBaseURL, ""), key, settings.String(config.ModelAnthropicWorkspace, ""))
+	place, _ := settings.Get(config.ModelAnthropicWorkspace)
+	transport, err := provider.NewAnthropic(settings.String(config.ModelBaseURL, ""), key, provider.Workspace{ID: place.Value, From: place.Origin})
 	if err != nil {
 		return a, err
 	}

@@ -158,7 +158,7 @@ Digite `/` para ver os comandos: <kbd>Tab</kbd> completa e <kbd>Enter</kbd> usa.
 
 ## Modos
 
-O modo diz o que o dcode pode fazer nesta conversa. Ele fica sempre na tela, ao lado do modelo.
+O modo diz o que o dcode pode fazer nesta conversa. Ele fica sempre na tela, ao lado do modelo e da pasta do projeto.
 
 | Modo | Arquivos | Comandos | Pergunta a você |
 |---|---|---|---|

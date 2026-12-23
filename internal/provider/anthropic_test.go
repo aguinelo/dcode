@@ -18,7 +18,7 @@ func serve(t *testing.T, h http.HandlerFunc) *Provider {
 	t.Helper()
 	server := httptest.NewServer(h)
 	t.Cleanup(server.Close)
-	tr, err := NewAnthropic(server.URL, sentinel, "")
+	tr, err := NewAnthropic(server.URL, sentinel, Workspace{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestAnthropicBreaksAfterTheCount(t *testing.T) {
 func TestAnthropicUnreachable(t *testing.T) {
 	server := httptest.NewServer(nil)
 	server.Close()
-	tr, err := NewAnthropic(server.URL, sentinel, "")
+	tr, err := NewAnthropic(server.URL, sentinel, Workspace{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,14 +193,14 @@ func TestAnthropicNeverSendsTheCredentialElsewhere(t *testing.T) {
 		t.Errorf("reached the other server: %v; %+v", reached, e)
 	}
 	for _, base := range []string{"http://example.com", "ftp://localhost", "://", "example.com", "https://user:pass@example.com"} {
-		if _, err := NewAnthropic(base, sentinel, ""); err == nil || strings.Contains(err.Error(), "pass@") {
+		if _, err := NewAnthropic(base, sentinel, Workspace{}); err == nil || strings.Contains(err.Error(), "pass@") {
 			t.Errorf("%s: %v", base, err)
 		}
 	}
-	if _, err := NewAnthropic("", "", ""); err == nil {
+	if _, err := NewAnthropic("", "", Workspace{}); err == nil {
 		t.Error("no credential was accepted")
 	}
-	tr, err := NewAnthropic("", sentinel, "")
+	tr, err := NewAnthropic("", sentinel, Workspace{})
 	if err != nil || tr.url != "https://api.anthropic.com/v1/messages" {
 		t.Errorf("got %v, %v", tr, err)
 	}
@@ -244,19 +244,28 @@ func TestAnthropicErrorsNeverHoldTheCredential(t *testing.T) {
 // A key of the whole organization has to name a workspace in every request.
 func TestAnthropicNamesTheWorkspace(t *testing.T) {
 	const asks = "This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header"
-	for _, c := range []struct{ workspace, answer, says string }{
-		{"", asks, "model.anthropic_workspace"},
-		{"wrkspc_01-a", "anthropic-workspace-id header must be a valid workspace ID.", `refused the workspace "wrkspc_01-a"`},
-		{"wrkspc_01-a", "bad field", "400"},
+	const from = "/home/ana/.config/dcode/config.toml"
+	for _, c := range []struct {
+		workspace string
+		status    int
+		answer    string
+		says      string // what dcode adds, empty if nothing
+	}{
+		{"", 400, asks, "set model.anthropic_workspace in config.toml, or DCODE_ANTHROPIC_WORKSPACE"},
+		{"wrkspc_01-a", 400, "anthropic-workspace-id header must be a valid workspace ID.", `does not accept the workspace "wrkspc_01-a" for this key`},
+		{"wrkspc_01-a", 404, "Workspace `f2454552-bd75` not found.", `does not accept the workspace "wrkspc_01-a" for this key`},
+		{"wrkspc_01-a", 404, "model: claude-none", ""},
+		{"wrkspc_01-a", 400, "bad field", ""},
+		{"", 404, "Workspace `f2454552-bd75` not found.", ""}, // dcode named none, so there is none to correct
 	} {
 		var sent []string
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			sent = r.Header.Values("anthropic-workspace-id")
-			w.WriteHeader(400)
+			w.WriteHeader(c.status)
 			fmt.Fprintf(w, `{"error":{"message":%q}}`, c.answer)
 		}))
 		defer server.Close()
-		tr, err := NewAnthropic(server.URL, sentinel, c.workspace)
+		tr, err := NewAnthropic(server.URL, sentinel, Workspace{ID: c.workspace, From: from})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -264,13 +273,14 @@ func TestAnthropicNamesTheWorkspace(t *testing.T) {
 		if strings.Join(sent, ",") != c.workspace || (c.workspace == "") != (len(sent) == 0) {
 			t.Errorf("%q was sent as %q", c.workspace, sent)
 		}
-		if e == nil || !strings.Contains(e.Message, c.says) || !strings.Contains(e.Message, c.answer) ||
-			strings.Contains(e.Message, "DCODE_ANTHROPIC_WORKSPACE") != strings.Contains(c.answer, "anthropic-workspace-id") {
-			t.Errorf("%q: %+v", c.workspace, e)
+		if e == nil || !strings.Contains(e.Message, c.answer) || !strings.Contains(e.Message, c.says) ||
+			c.says == "" && !strings.HasPrefix(e.Message, "the provider answered") ||
+			strings.Contains(e.Message, from) != (c.says != "" && c.workspace != "") {
+			t.Errorf("%q, %q: %+v", c.workspace, c.answer, e)
 		}
 	}
 	for _, bad := range []string{"a b", "a\r\nx-api-key: z", "á"} {
-		if _, err := NewAnthropic("", sentinel, bad); err == nil || !strings.Contains(err.Error(), "model.anthropic_workspace") {
+		if _, err := NewAnthropic("", sentinel, Workspace{ID: bad, From: "config.toml"}); err == nil || !strings.Contains(err.Error(), "set in config.toml") {
 			t.Errorf("%q: %v", bad, err)
 		}
 	}

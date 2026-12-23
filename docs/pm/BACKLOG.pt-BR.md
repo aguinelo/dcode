@@ -23,6 +23,7 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 | T15 | Fluxo de trabalho | agent-loop, behavior-definition | T14 | review |
 | T16 | Instalação remota e README | distribution | T10 | done |
 | T17 | Gate local | distribution | T16 | review |
+| T18 | Correções da primeira medição | provider-adapter, client-tui | T12 | review |
 
 ## Critérios de aceite
 
@@ -94,7 +95,8 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
 - **Loop 2, pronto:** o bubblewrap no Linux, com os mesmos testes de fuga do macOS; os
   modos `plan`, `assist` e `auto`, com `/mode` e `shift+tab`; e a liberação para outros
   projetos. Sem Landlock: o bubblewrap sozinho passou nos testes.
-- **Falta provar:** uma tarefa real em outro projeto, e um Ubuntu com AppArmor.
+- **Provado em 23/12/2026:** três tarefas em dois projetos fora deste, com o Claude de
+  verdade e sem nenhuma pergunta. **Falta provar:** um Ubuntu com AppArmor.
 - **Fora do recorte:** trava de administrador e concessões que duram mais que uma chamada.
 
 ### T13 — Instruções
@@ -153,3 +155,11 @@ por PR. Cada tarefa cita a família de spec que manda e o recorte da v0.
   faltou ou falhou. O release passa pela mesma conferência.
 - **Limite conhecido:** a prova vem de quem tem acesso de escrita. Ela mostra que o gate
   rodou, e não resiste a quem quiser forjar.
+
+### T18 — Correções da primeira medição
+- Pedida pelo Aguinelo em 23/12/2026, depois das três tarefas medidas fora deste repositório.
+- Quando o provedor não aceita o workspace, o erro diz qual é, em que arquivo ou variável
+  foi definido, e o que fazer. Antes, só repassava um 404 com um id que ninguém digitou.
+- O rodapé mostra a pasta do projeto, ao lado do modo e do modelo. Um pedido foi parar no
+  projeto errado porque a tela não dizia em qual estava. Em tela estreita, as teclas cedem
+  o lugar primeiro, e depois a pasta.

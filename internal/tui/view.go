@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 const (
 	boxSides    = 6 // columns the input box takes besides the text
 	shownQueued = 3
+	shownFolder = 24              // columns
 	doneShown   = 3 * time.Second // over a running turn
 )
 
@@ -227,8 +229,9 @@ func (m *model) activity() string {
 	return spread(left, right, m.inner())
 }
 
-// footer names the keys and what is answering. The keys give way first: that
-// a script is not a model has to be on screen at any width.
+// footer names the keys, the folder and what is answering. The keys give way
+// first, then the folder: that a script is not a model has to be on screen at
+// any width.
 func (m *model) footer() string {
 	look := m.opts.Look
 	right, shown := m.talk.session.Model, dim
@@ -241,6 +244,11 @@ func (m *model) footer() string {
 	if mode != "" {
 		width += ansi.StringWidth(mode) + 3
 		right = look.paint(r, mode) + "   " + right
+	}
+	folder := m.shorten(oneLine(filepath.Base(m.opts.Workspace)), false, shownFolder)
+	if w := ansi.StringWidth(folder) + 3; w+width <= m.inner()-2 {
+		width += w
+		right = look.paint(dim, folder) + "   " + right
 	}
 	hint := m.words.Hint
 	if m.judging.open {

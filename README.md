@@ -158,7 +158,7 @@ Type `/` to see the commands: <kbd>Tab</kbd> completes and <kbd>Enter</kbd> uses
 
 ## Modes
 
-The mode says what dcode can do in this conversation. It is always on screen, next to the model.
+The mode says what dcode can do in this conversation. It is always on screen, next to the model and the folder of the project.
 
 | Mode | Files | Commands | Asks you |
 |---|---|---|---|

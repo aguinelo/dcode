@@ -33,7 +33,7 @@ const (
 type Anthropic struct {
 	url     string
 	client  *http.Client
-	place   string        // the workspace of the account, empty if the key says it
+	place   Workspace
 	silence time.Duration // how long nothing may arrive; the API sends pings
 
 	// The credential lives only inside these, so printing the transport
@@ -42,15 +42,19 @@ type Anthropic struct {
 	redact    func(string) string
 }
 
+// Workspace is the one of the account to use, for a key that belongs to none.
+type Workspace struct {
+	ID   string // empty if the key says it
+	From string // where the person set it, for the error that asks to correct it
+}
+
 // workspaceID is what a workspace looks like. It becomes an HTTP header.
 var workspaceID = regexp.MustCompile(`^[A-Za-z0-9_-]*$`)
 
 // NewAnthropic returns a transport to base, or to Anthropic if base is empty.
-// A key that belongs to no workspace needs one named; for any other, workspace
-// is empty.
-func NewAnthropic(base, credential, workspace string) (*Anthropic, error) {
-	if !workspaceID.MatchString(workspace) {
-		return nil, fmt.Errorf("%q is not the id of a workspace; correct model.anthropic_workspace or DCODE_ANTHROPIC_WORKSPACE", workspace)
+func NewAnthropic(base, credential string, workspace Workspace) (*Anthropic, error) {
+	if !workspaceID.MatchString(workspace.ID) {
+		return nil, fmt.Errorf("%q is not the id of a workspace (set in %s)", workspace.ID, workspace.From)
 	}
 	if credential == "" {
 		return nil, errors.New("the provider needs a credential")
@@ -104,8 +108,8 @@ func (a *Anthropic) Do(ctx context.Context, wire WireRequest) (<-chan WireEvent,
 	a.authorize(req.Header)
 	req.Header.Set("anthropic-version", anthropicVersion)
 	req.Header.Set("Content-Type", "application/json")
-	if a.place != "" {
-		req.Header.Set(workspaceHeader, a.place)
+	if a.place.ID != "" {
+		req.Header.Set(workspaceHeader, a.place.ID)
 	}
 	var connected atomic.Bool
 	resp, err := a.client.Do(req.WithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
@@ -211,13 +215,14 @@ func (a *Anthropic) refused(resp *http.Response) *ProviderError {
 	case s >= 500:
 		class = ErrClassProvider
 	}
-	if class == ErrClassBadRequest && strings.Contains(message, workspaceHeader) {
-		// The API speaks of a header, and nobody sets headers in dcode.
-		advice := "this key belongs to no workspace, so dcode has to name one"
-		if a.place != "" {
-			advice = fmt.Sprintf("the provider refused the workspace %q", a.place)
-		}
-		message = advice + ": set model.anthropic_workspace in config.toml, or DCODE_ANTHROPIC_WORKSPACE. " + message
+	// The API speaks of a header, or of an id that is not the one that was set,
+	// and neither says what to change in dcode.
+	named, missing := strings.Contains(message, workspaceHeader), resp.StatusCode == http.StatusNotFound && strings.Contains(message, "Workspace ")
+	switch {
+	case a.place.ID != "" && (named || missing):
+		message = fmt.Sprintf("the provider does not accept the workspace %q for this key. It is set in %s: correct it, or remove it if the key does not need one. %s", a.place.ID, a.place.From, message)
+	case named:
+		message = "this key belongs to no workspace, so dcode has to name one: set model.anthropic_workspace in config.toml, or DCODE_ANTHROPIC_WORKSPACE. " + message
 	}
 	e := newError(class, "%s", message)
 	e.Uncharged = true
