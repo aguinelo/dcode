@@ -13,8 +13,12 @@ set -eu
 # The release pipeline writes the digests of its release between these marks.
 # They live in the history of the repository, where a change leaves a trace.
 # BEGIN PINNED
-pinned_version=''
-pinned_sums=''
+pinned_version='v0.24.0'
+pinned_sums='2877e20da6f9824ead8b0fb735110ce432b3b75796af7206028067f6f01f020a  dcode_0.24.0_darwin_amd64.tar.gz
+0b16615143313bfbeed41d909f14d791ba8737802bce13b941808bf575074c56  dcode_0.24.0_darwin_arm64.tar.gz
+7297f6a44ec994ad1d79a718a5ed17d7c99348655afdd7f36dea7f4838466c38  dcode_0.24.0_linux_amd64.tar.gz
+2209004a2c21e12c41d806c1a629362efa2ebc683124739dafb72a7db79f6a74  dcode_0.24.0_linux_arm64.tar.gz
+'
 # END PINNED
 
 platforms='darwin_amd64, darwin_arm64, linux_amd64, linux_arm64'
