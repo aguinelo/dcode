@@ -69,9 +69,6 @@ me explica como funciona o login neste projeto
 > [!WARNING]
 > O dcode ainda não tem sandbox. Ele edita arquivos do diretório que você abriu sem perguntar, e um comando que você permite pode fazer tudo que o seu usuário pode. Leia cada comando antes de permitir, e use o dcode só num repositório em que você confia, com o seu trabalho já commitado.
 
-> [!NOTE]
-> Ainda não há release publicado, então o comando abaixo para e avisa isso. Até o primeiro sair, instale [do código-fonte](#do-codigo-fonte).
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aguinelo/dcode/main/install.sh | sh
 ```
